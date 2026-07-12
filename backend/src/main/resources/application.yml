@@ -1,0 +1,74 @@
+spring:
+  application:
+    name: campus-participativo-admin
+  datasource:
+    url: ${DB_URL:jdbc:postgresql://localhost:5432/campus_participativo}
+    username: ${DB_USERNAME:campus_admin}
+    password: ${DB_PASSWORD}
+  jpa:
+    open-in-view: false
+    hibernate:
+      ddl-auto: validate
+    properties:
+      hibernate:
+        jdbc:
+          time_zone: UTC
+  flyway:
+    enabled: true
+  jackson:
+    default-property-inclusion: non_null
+  mvc:
+    problemdetails:
+      enabled: false
+
+server:
+  port: ${SERVER_PORT:8080}
+  max-http-request-header-size: ${MAX_HTTP_REQUEST_HEADER_SIZE:16KB}
+  tomcat:
+    connection-timeout: ${SERVER_CONNECTION_TIMEOUT:10s}
+    max-http-form-post-size: ${MAX_HTTP_FORM_POST_SIZE:64KB}
+    max-swallow-size: ${MAX_HTTP_SWALLOW_SIZE:64KB}
+  error:
+    include-message: never
+    include-stacktrace: never
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info
+  endpoint:
+    health:
+      show-details: never
+
+springdoc:
+  swagger-ui:
+    path: /swagger-ui.html
+    operations-sorter: method
+  api-docs:
+    path: /v3/api-docs
+
+app:
+  jwt:
+    secret: ${JWT_SECRET}
+    expiration-minutes: ${JWT_EXPIRATION_MINUTES:15}
+    issuer: ${JWT_ISSUER:campus-participativo-admin}
+    audience: ${JWT_AUDIENCE:campus-participativo-web}
+  mfa:
+    encryption-key: ${MFA_ENCRYPTION_KEY}
+    issuer: ${MFA_ISSUER:Campus Participativo}
+  login-protection:
+    account-attempts: ${LOGIN_ACCOUNT_ATTEMPTS:5}
+    ip-attempts: ${LOGIN_IP_ATTEMPTS:20}
+    window-minutes: ${LOGIN_WINDOW_MINUTES:15}
+    lock-minutes: ${LOGIN_LOCK_MINUTES:15}
+  cors:
+    allowed-origins: ${CORS_ALLOWED_ORIGINS:http://localhost:4200,http://localhost:8081,http://localhost:20081}
+  bootstrap-admin:
+    name: ${ADMIN_INITIAL_NAME:Administrador}
+    email: ${ADMIN_INITIAL_EMAIL:}
+    password: ${ADMIN_INITIAL_PASSWORD:}
+    mfa-secret: ${ADMIN_INITIAL_MFA_SECRET:}
+  power-bi:
+    report-id: ${POWER_BI_REPORT_ID:}
+    embed-url: ${POWER_BI_EMBED_URL:}
