@@ -1,0 +1,58 @@
+services:
+  metabase:
+    ports:
+      - "${METABASE_DEV_PORT:-3000}:3000"
+
+  postgres:
+    ports:
+      - "${DB_PORT:-5432}:5432"
+
+  backend:
+    build:
+      target: build
+    ports:
+      - "${BACKEND_PORT:-8080}:8080"
+    command: ["/bin/sh", "/workspace/dev-entrypoint.sh"]
+    volumes:
+      - ./backend:/workspace
+      - m2_cache:/root/.m2
+    healthcheck:
+      test: ["CMD", "wget", "-q", "--spider", "http://localhost:8080/actuator/health"]
+      interval: 10s
+      timeout: 5s
+      retries: 20
+      start_period: 90s
+  frontend:
+    build:
+      target: build
+    ports:
+      - "${FRONTEND_PORT:-8081}:4200"
+    environment:
+      HOME: /tmp
+      TMPDIR: /tmp
+      npm_config_cache: /tmp/.npm
+    command:
+      - npm
+      - start
+      - --
+      - --host
+      - 0.0.0.0
+      - --port
+      - "4200"
+      - --poll
+      - "2000"
+      - --proxy-config
+      - proxy.conf.docker.json
+    read_only: false
+    tmpfs:
+      - /tmp:size=256m,noexec,nosuid,nodev
+      - /var/tmp:size=64m,noexec,nosuid,nodev
+    mem_limit: 1g
+    cpus: 1.0
+    volumes:
+      - ./frontend:/workspace
+      - frontend_node_modules:/workspace/node_modules
+
+volumes:
+  m2_cache:
+  frontend_node_modules:

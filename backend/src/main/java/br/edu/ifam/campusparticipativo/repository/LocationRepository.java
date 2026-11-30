@@ -1,0 +1,10 @@
+package br.edu.ifam.campusparticipativo.repository;
+
+import br.edu.ifam.campusparticipativo.entity.Location;
+import java.util.UUID;
+import org.springframework.data.jpa.repository.JpaRepository;
+
+public interface LocationRepository extends JpaRepository<Location, UUID> {
+    boolean existsByNameIgnoreCaseAndDepartmentId(String name, UUID departmentId);
+    boolean existsByNameIgnoreCaseAndDepartmentIdAndIdNot(String name, UUID departmentId, UUID id);
+}
