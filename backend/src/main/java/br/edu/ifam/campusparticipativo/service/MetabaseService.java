@@ -1,6 +1,7 @@
 package br.edu.ifam.campusparticipativo.service;
 
 import br.edu.ifam.campusparticipativo.dto.AnalyticsDtos;
+import br.edu.ifam.campusparticipativo.entity.OccurrenceStatus;
 import io.jsonwebtoken.Jwts;
 import io.jsonwebtoken.security.Keys;
 import java.nio.charset.StandardCharsets;
@@ -45,12 +46,12 @@ public class MetabaseService {
         return new AnalyticsDtos.MetabaseConfig(enabled, enabled ? url : null, enabled ? dashboardId : null);
     }
 
-    public AnalyticsDtos.MetabaseToken token() {
+    public AnalyticsDtos.MetabaseToken token(OccurrenceStatus status) {
         if (!config().enabled()) throw new IllegalStateException("Metabase não está configurado");
         Instant now = Instant.now();
         String jwt = Jwts.builder()
                 .claim("resource", Map.of("dashboard", dashboardId))
-                .claim("params", Map.of())
+                .claim("params", Map.of("status", status.name()))
                 .issuedAt(Date.from(now))
                 .expiration(Date.from(now.plusSeconds(600)))
                 .signWith(key, Jwts.SIG.HS256)

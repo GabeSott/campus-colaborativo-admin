@@ -3,6 +3,7 @@ package br.edu.ifam.campusparticipativo.service;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
+import br.edu.ifam.campusparticipativo.entity.OccurrenceStatus;
 import io.jsonwebtoken.Jwts;
 import io.jsonwebtoken.security.Keys;
 import java.nio.charset.StandardCharsets;
@@ -14,20 +15,21 @@ class MetabaseServiceTest {
     @Test
     void signsOnlyConfiguredDashboard() {
         MetabaseService service = new MetabaseService("https://bi.example.org:3001", "42", SECRET);
-        String jwt = service.token().jwt();
+        String jwt = service.token(OccurrenceStatus.RESOLVED).jwt();
         var claims = Jwts.parser()
                 .verifyWith(Keys.hmacShaKeyFor(SECRET.getBytes(StandardCharsets.UTF_8)))
                 .build().parseSignedClaims(jwt).getPayload();
 
         assertThat(claims.get("resource")).isEqualTo(java.util.Map.of("dashboard", 42));
-        assertThat(claims.get("params")).isEqualTo(java.util.Map.of());
+        assertThat(claims.get("params")).isEqualTo(java.util.Map.of("status", "RESOLVED"));
         assertThat(claims.getExpiration().getTime() - claims.getIssuedAt().getTime()).isEqualTo(600_000);
     }
 
     @Test
     void usesMetabaseCompatibleAlgorithmForLongSecret() {
         String longSecret = "0123456789abcdef".repeat(4);
-        String jwt = new MetabaseService("http://localhost:3000", "4", longSecret).token().jwt();
+        String jwt = new MetabaseService("http://localhost:3000", "4", longSecret)
+                .token(OccurrenceStatus.OPEN).jwt();
 
         assertThat(new String(java.util.Base64.getUrlDecoder().decode(jwt.split("\\.")[0]), StandardCharsets.UTF_8))
                 .contains("\"alg\":\"HS256\"");
@@ -41,7 +43,7 @@ class MetabaseServiceTest {
     void doesNotIssueTokenUntilConfigured() {
         MetabaseService service = new MetabaseService("", "", "");
         assertThat(service.config().enabled()).isFalse();
-        assertThatThrownBy(service::token).isInstanceOf(IllegalStateException.class);
+        assertThatThrownBy(() -> service.token(OccurrenceStatus.OPEN)).isInstanceOf(IllegalStateException.class);
     }
 
     @Test

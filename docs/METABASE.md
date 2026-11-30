@@ -22,7 +22,7 @@ GRANT SELECT ON vw_analytics_occurrences,
 5. Execute `./scripts/bootstrap-metabase.ps1` no PowerShell. O script cria ou atualiza 14 gráficos em três abas, publica o dashboard para guest embedding e grava `METABASE_DASHBOARD_ID` e `METABASE_EMBEDDING_SECRET` no `.env`. Pode ser executado novamente após alterações no script.
 6. Recrie os serviços para aplicar as variáveis: `docker compose -f docker-compose.yml -f docker-compose.dev.yml up -d --no-deps --force-recreate metabase backend`. Abra `http://localhost:8081` e entre como administrador da aplicação.
 
-O dashboard inclui visão geral, detalhamento operacional e efetividade da resolução. O filtro **Não resolvidas / Resolvidas** da página Angular filtra a lista de ocorrências recentes da API. Os gráficos do Metabase mostram todo o período; filtros interativos de status, período, situação e local ainda não estão configurados neles.
+O dashboard inclui visão geral, detalhamento operacional e efetividade da resolução. O filtro **Não resolvidas / Resolvidas** da página Angular filtra a lista recente e os gráficos de visão geral e detalhamento. O backend inclui o status escolhido no token assinado do Metabase, que aplica o filtro bloqueado às perguntas conectadas. A aba de efetividade sempre considera ocorrências resolvidas. Filtros de período, situação e local ainda não estão configurados.
 
 Para preencher os gráficos em desenvolvimento, execute no PowerShell:
 

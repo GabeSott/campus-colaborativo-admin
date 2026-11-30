@@ -33,5 +33,8 @@ public class AnalyticsController {
     @GetMapping("/metabase/config")
     public ResponseEntity<AnalyticsDtos.MetabaseConfig> metabaseConfig() { return ResponseEntity.ok(metabaseService.config()); }
     @PostMapping("/metabase/token")
-    public ResponseEntity<AnalyticsDtos.MetabaseToken> metabaseToken() { return ResponseEntity.ok(metabaseService.token()); }
+    public ResponseEntity<AnalyticsDtos.MetabaseToken> metabaseToken(
+            @RequestParam(defaultValue = "OPEN") OccurrenceStatus status) {
+        return ResponseEntity.ok(metabaseService.token(status));
+    }
 }

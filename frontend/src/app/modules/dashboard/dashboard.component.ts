@@ -19,7 +19,7 @@ type Status = 'OPEN' | 'RESOLVED';
     <div class="page">
       <header class="page-header">
         <div><h1>Dashboards</h1><p class="muted">Indicadores de desperdício de energia para apoio à tomada de decisão.</p></div>
-        <mat-button-toggle-group [value]="status()" (change)="changeStatus($event.value)" aria-label="Filtro da lista de ocorrências recentes">
+        <mat-button-toggle-group [value]="status()" (change)="changeStatus($event.value)" aria-label="Filtro de status dos indicadores e das ocorrências recentes">
           <mat-button-toggle value="OPEN">Não resolvidas</mat-button-toggle>
           <mat-button-toggle value="RESOLVED">Resolvidas</mat-button-toggle>
         </mat-button-toggle-group>
@@ -149,13 +149,21 @@ export class DashboardComponent {
       document.head.appendChild(script);
     }
     if (!this.refresh) {
-      this.refresh = timer(0, 8 * 60 * 1000).subscribe(() => {
-        this.http.post<MetabaseToken>(this.api.url('analytics/metabase/token'), {}).subscribe({
-          next: result => this.embedToken.set(result.jwt),
-          error: () => this.embedToken.set(null)
-        });
-      });
+      this.refresh = timer(8 * 60 * 1000, 8 * 60 * 1000).subscribe(() => this.refreshEmbedToken());
     }
+    this.refreshEmbedToken();
+  }
+
+  private refreshEmbedToken(): void {
+    const selectedStatus = this.status();
+    this.http.post<MetabaseToken>(this.api.url(`analytics/metabase/token?status=${selectedStatus}`), {}).subscribe({
+      next: result => {
+        if (this.status() === selectedStatus) this.embedToken.set(result.jwt);
+      },
+      error: () => {
+        if (this.status() === selectedStatus) this.embedToken.set(null);
+      }
+    });
   }
 
   private isMetabaseUrl(value: string): boolean {
