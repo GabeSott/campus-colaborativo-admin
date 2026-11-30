@@ -19,6 +19,6 @@ watch_sources() {
   done
 }
 
-mvn -B -q -DskipTests compile
+mvn -B -q -DskipTests clean compile
 watch_sources &
 exec mvn -B spring-boot:run

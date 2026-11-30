@@ -54,8 +54,8 @@ O JWT fica em `sessionStorage`, reduzindo persistência entre sessões, e é rem
 
 - PostgreSQL substitui MySQL por requisito do projeto;
 - Flyway é a fonte única do schema; `ddl-auto=validate` impede alterações implícitas;
-- Power BI substitui Looker Studio e consome views estáveis;
-- a incorporação é configurável e não contém segredo no Angular;
+- Metabase consome views analíticas estáveis;
+- a incorporação usa tokens de curta duração emitidos pelo backend e não contém o segredo no Angular;
 - Docker Compose oferece ambiente reprodutível sem inserir credenciais no repositório.
 - o Compose base não publica portas; overrides explícitos separam desenvolvimento e produção HTTPS;
 - o perfil de produção desabilita OpenAPI e confia nos headers encaminhados apenas atrás do Nginx controlado;

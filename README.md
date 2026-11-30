@@ -14,8 +14,8 @@ O aplicativo móvel completo de registro de ocorrências ainda não faz parte do
 - permissões extensíveis a novas roles;
 - estrutura de ocorrências e interações para integração com o app móvel;
 - endpoint autenticado para registrar ocorrências;
-- views PostgreSQL e consultas REST otimizadas para Power BI;
-- incorporação de relatório Power BI publicado, configurada por ambiente;
+- views PostgreSQL e consultas REST para análise;
+- dashboard Metabase incorporado com tokens assinados pelo backend;
 - Swagger/OpenAPI, migrations Flyway e tratamento padronizado de erros;
 - auditoria administrativa imutável e consultável pela interface;
 - interface Angular responsiva com Material, formulários reativos e lazy loading.
@@ -25,7 +25,7 @@ O aplicativo móvel completo de registro de ocorrências ainda não faz parte do
 - Backend: Java 21, Spring Boot 3.5, Spring Data JPA, Spring Security, Maven, Flyway;
 - banco: PostgreSQL 17;
 - frontend: Angular 22, TypeScript 6, Angular Material e RxJS;
-- BI: Power BI;
+- BI: Metabase;
 - execução: Docker Compose e Nginx.
 
 ## Arquitetura
@@ -33,12 +33,12 @@ O aplicativo móvel completo de registro de ocorrências ainda não faz parte do
 ```text
 Angular/Nginx ──JWT──> Spring Boot ──JPA──> PostgreSQL
        │                  │                    │
-       └── iframe ──> Power BI <── Import/DirectQuery ── views vw_power_bi_*
+       └── guest embed ──> Metabase <── PostgreSQL ── views vw_analytics_*
                                             ▲
                                   futuro aplicativo móvel
 ```
 
-O backend segue as camadas `controller`, `service`, `repository`, `entity`, `dto`, `mapper`, `security`, `config` e `exception`. Mais detalhes estão em [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) e [docs/POWER_BI.md](docs/POWER_BI.md).
+O backend segue as camadas `controller`, `service`, `repository`, `entity`, `dto`, `mapper`, `security`, `config` e `exception`. Mais detalhes estão em [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) e [docs/METABASE.md](docs/METABASE.md).
 
 ## Execução de desenvolvimento com Docker
 
@@ -118,7 +118,8 @@ Prefixo: `/api/v1`.
 | `GET /audit-logs` | Consultar trilha de auditoria imutável |
 | `GET /analytics/dashboard?status=OPEN` | Dados analíticos de ocorrências abertas |
 | `GET /analytics/dashboard?status=RESOLVED` | Dados analíticos de ocorrências resolvidas |
-| `GET /analytics/power-bi/config` | Configuração pública de incorporação do relatório |
+| `GET /analytics/metabase/config` | Configuração de incorporação do Metabase |
+| `POST /analytics/metabase/token` | Token de curta duração para o dashboard Metabase |
 | `POST /occurrences` | Registrar nova ocorrência autenticada |
 
 Exceto login, todas as rotas exigem `Authorization: Bearer <token>` e `ROLE_ADMIN`. Listagens aceitam `page` e `size`; o tamanho máximo é 100.
@@ -134,11 +135,11 @@ Há uma tela mock em `/app-ocorrencias` para simular o aplicativo de reportes. E
 
 Essa tela serve para validar navegação, catálogo de situações e locais, e o fluxo de registro de ocorrência usando os mesmos contratos da API.
 
-## Power BI
+## Metabase
 
-O Angular não desenha gráficos locais. O relatório é produzido no Power BI a partir das views `vw_power_bi_occurrences`, `vw_power_bi_occurrences_by_situation`, `vw_power_bi_occurrences_by_location` e `vw_power_bi_occurrences_by_hour`.
+O Angular incorpora um dashboard Metabase alimentado pelas views `vw_analytics_occurrences`, `vw_analytics_occurrences_by_situation`, `vw_analytics_occurrences_by_location` e `vw_analytics_occurrences_by_hour`.
 
-Defina `POWER_BI_REPORT_ID` e `POWER_BI_EMBED_URL` para incorporar o relatório. Somente URLs HTTPS em `powerbi.com` são aceitas. Não use **Publicar na Web** para dados institucionais sensíveis; prefira incorporação organizacional autenticada. Consulte [docs/POWER_BI.md](docs/POWER_BI.md).
+Defina `METABASE_URL`, `METABASE_DASHBOARD_ID` e `METABASE_EMBEDDING_SECRET` para incorporar o relatório. Use guest embedding assinado, sem links públicos. Consulte [docs/METABASE.md](docs/METABASE.md).
 
 ## Segurança
 
@@ -156,7 +157,7 @@ Defina `POWER_BI_REPORT_ID` e `POWER_BI_EMBED_URL` para incorporar o relatório.
 - imagens de runtime fixadas por digest e contêineres com filesystem somente leitura quando aplicável;
 - erros internos sem stack trace na resposta.
 
-Em produção, use o perfil HTTPS, cofre de segredos, backup do PostgreSQL e identidade do Microsoft Entra com certificado quando optar por Power BI Embedded. O limitador interno de login é local à instância; uma implantação horizontal deve substituí-lo por um estado compartilhado, como Redis.
+Em produção, use o perfil HTTPS, cofre de segredos e backup dos bancos da aplicação e do Metabase. O limitador interno de login é local à instância; uma implantação horizontal deve substituí-lo por um estado compartilhado, como Redis.
 
 ## Testes e build
 

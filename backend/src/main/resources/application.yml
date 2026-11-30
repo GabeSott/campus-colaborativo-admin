@@ -69,6 +69,7 @@ app:
     email: ${ADMIN_INITIAL_EMAIL:}
     password: ${ADMIN_INITIAL_PASSWORD:}
     mfa-secret: ${ADMIN_INITIAL_MFA_SECRET:}
-  power-bi:
-    report-id: ${POWER_BI_REPORT_ID:}
-    embed-url: ${POWER_BI_EMBED_URL:}
+  metabase:
+    url: ${METABASE_URL:}
+    dashboard-id: ${METABASE_DASHBOARD_ID:}
+    embedding-secret: ${METABASE_EMBEDDING_SECRET:}

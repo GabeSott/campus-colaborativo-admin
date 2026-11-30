@@ -45,11 +45,12 @@ export interface ApiError {
   fieldErrors?: Record<string, string>;
 }
 
-export interface PowerBiConfig {
+export interface MetabaseConfig {
   enabled: boolean;
-  reportId?: string;
-  embedUrl?: string;
+  url?: string;
+  dashboardId?: number;
 }
+export interface MetabaseToken { jwt: string; }
 
 export interface OccurrenceRow {
   id: string;

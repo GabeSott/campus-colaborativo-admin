@@ -37,7 +37,7 @@ public interface OccurrenceRepository extends JpaRepository<Occurrence, UUID> {
                    department_acronym AS department, shift, reported_at AS "reportedAt",
                    resolved_at AS "resolvedAt", confirmations, denials, total_interactions AS "totalInteractions",
                    resolution_seconds AS "resolutionSeconds"
-            FROM vw_power_bi_occurrences
+            FROM vw_analytics_occurrences
             WHERE status = :#{#status.name()}
             ORDER BY reported_at DESC
             """, nativeQuery = true)
@@ -45,7 +45,7 @@ public interface OccurrenceRepository extends JpaRepository<Occurrence, UUID> {
 
     @Query(value = """
             SELECT situation_name AS label, occurrence_count AS total
-            FROM vw_power_bi_occurrences_by_situation
+            FROM vw_analytics_occurrences_by_situation
             WHERE status = :#{#status.name()}
             ORDER BY total DESC, label
             """, nativeQuery = true)
@@ -53,7 +53,7 @@ public interface OccurrenceRepository extends JpaRepository<Occurrence, UUID> {
 
     @Query(value = """
             SELECT location_name || ' (' || department_acronym || ')' AS label, occurrence_count AS total
-            FROM vw_power_bi_occurrences_by_location
+            FROM vw_analytics_occurrences_by_location
             WHERE status = :#{#status.name()}
             ORDER BY total DESC, label
             """, nativeQuery = true)
@@ -61,7 +61,7 @@ public interface OccurrenceRepository extends JpaRepository<Occurrence, UUID> {
 
     @Query(value = """
             SELECT lpad(reported_hour::text, 2, '0') || ':00' AS label, occurrence_count AS total
-            FROM vw_power_bi_occurrences_by_hour
+            FROM vw_analytics_occurrences_by_hour
             WHERE status = :#{#status.name()}
             ORDER BY reported_hour
             """, nativeQuery = true)

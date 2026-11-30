@@ -148,7 +148,7 @@ Legenda:
 | Reverse Tabnabbing | ➖ | Não há links `target="_blank"` controláveis. |
 | SQL Injection | ✅ | Repositories JPA, queries parametrizadas e teste dinâmico sem execução de payload. |
 | Server-Side Includes (SSI) Injection | ➖ | SSI não está habilitado e não há templates server-side controláveis. |
-| Server Side Request Forgery | ✅ Atual | Backend não requisita URLs fornecidas por usuários. URL do Power BI vem do ambiente e é restringida a HTTPS em `powerbi.com`. |
+| Server Side Request Forgery | ✅ Atual | Backend não requisita URLs fornecidas por usuários. A origem Metabase vem do ambiente e é validada antes de ser enviada ao frontend. |
 | Session Prediction | ✅ | JWT é assinado com chave mínima de 32 bytes e possui expiração. |
 | Session Fixation | ➖ | Não existe sessão de servidor. |
 | Session Hijacking | 🟡 | JWT expira em 15 minutos por padrão, é revogável e trafega por HTTPS em produção. `sessionStorage` ainda é acessível em caso de XSS no mesmo contexto. |
@@ -187,7 +187,7 @@ Legenda:
 - TLS, HSTS e limites de produção: [`nginx.prod.conf`](../frontend/nginx.prod.conf)
 - Armazenamento do JWT: [`auth.service.ts`](../frontend/src/app/core/auth/auth.service.ts)
 - Renderização escapada: [`crud-page.component.ts`](../frontend/src/app/shared/crud/crud-page.component.ts)
-- Validação da URL Power BI: [`PowerBiService.java`](../backend/src/main/java/br/edu/ifam/campusparticipativo/service/PowerBiService.java)
+- Validação da origem e assinatura de token Metabase: [`MetabaseService.java`](../backend/src/main/java/br/edu/ifam/campusparticipativo/service/MetabaseService.java)
 - Portas HTTP e infraestrutura: [`docker-compose.yml`](../docker-compose.yml)
 
 ## Plano de correção e estado

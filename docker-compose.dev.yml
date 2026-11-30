@@ -1,4 +1,12 @@
 services:
+  metabase:
+    ports:
+      - "${METABASE_DEV_PORT:-3000}:3000"
+
+  postgres:
+    ports:
+      - "${DB_PORT:-5432}:5432"
+
   backend:
     build:
       target: build

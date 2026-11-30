@@ -1,13 +1,12 @@
 import { HttpClient } from '@angular/common/http';
-import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
-import { DomSanitizer, SafeResourceUrl } from '@angular/platform-browser';
+import { ChangeDetectionStrategy, Component, CUSTOM_ELEMENTS_SCHEMA, DestroyRef, inject, signal } from '@angular/core';
 import { MatButtonToggleModule } from '@angular/material/button-toggle';
 import { MatCardModule } from '@angular/material/card';
 import { MatIconModule } from '@angular/material/icon';
 import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 import { MatTableModule } from '@angular/material/table';
-import { forkJoin, finalize } from 'rxjs';
-import { DashboardData, PowerBiConfig } from '../../core/models/api.models';
+import { forkJoin, finalize, Subscription, timer } from 'rxjs';
+import { DashboardData, MetabaseConfig, MetabaseToken } from '../../core/models/api.models';
 import { ApiService } from '../../core/services/api.service';
 
 type Status = 'OPEN' | 'RESOLVED';
@@ -20,7 +19,7 @@ type Status = 'OPEN' | 'RESOLVED';
     <div class="page">
       <header class="page-header">
         <div><h1>Dashboards</h1><p class="muted">Indicadores de desperdício de energia para apoio à tomada de decisão.</p></div>
-        <mat-button-toggle-group [value]="status()" (change)="changeStatus($event.value)" aria-label="Estado das ocorrências">
+        <mat-button-toggle-group [value]="status()" (change)="changeStatus($event.value)" aria-label="Filtro da lista de ocorrências recentes">
           <mat-button-toggle value="OPEN">Não resolvidas</mat-button-toggle>
           <mat-button-toggle value="RESOLVED">Resolvidas</mat-button-toggle>
         </mat-button-toggle-group>
@@ -29,16 +28,15 @@ type Status = 'OPEN' | 'RESOLVED';
       @if (loading()) {
         <div class="loading"><mat-spinner diameter="44" /></div>
       } @else {
-        @if (embedUrl()) {
-          <mat-card class="power-bi-card">
-            <iframe [src]="embedUrl()" title="Dashboard do Power BI" allowfullscreen
-              sandbox="allow-scripts allow-same-origin allow-forms allow-popups allow-downloads"></iframe>
+        @if (embedToken()) {
+          <mat-card class="metabase-card">
+            <metabase-dashboard [attr.token]="embedToken()" with-title="false" with-downloads="false" />
           </mat-card>
         } @else {
           <mat-card class="configuration-card">
             <mat-icon>insights</mat-icon>
-            <div><h2>Power BI pronto para configuração</h2>
-              <p>Defina <code>POWER_BI_REPORT_ID</code> e <code>POWER_BI_EMBED_URL</code> para incorporar o relatório publicado. As views analíticas já estão disponíveis no PostgreSQL.</p>
+            <div><h2>Metabase pronto para configuração</h2>
+              <p>Configure o dashboard e o segredo de incorporação do Metabase. As views analíticas já estão disponíveis no PostgreSQL.</p>
             </div>
           </mat-card>
         }
@@ -50,7 +48,7 @@ type Status = 'OPEN' | 'RESOLVED';
             <mat-card><span>Locais com registros</span><strong>{{ dashboard.byLocation.length }}</strong></mat-card>
           </section>
           <mat-card class="table-card">
-            <div class="card-heading"><h2>Ocorrências recentes</h2><span class="muted">Consulta otimizada para conferência e Power BI</span></div>
+            <div class="card-heading"><h2>Ocorrências recentes</h2><span class="muted">Dados da API analítica</span></div>
             @if (dashboard.recentOccurrences.length === 0) {
               <div class="empty"><mat-icon>check_circle</mat-icon><p>Não há ocorrências nesta situação.</p></div>
             } @else {
@@ -73,8 +71,8 @@ type Status = 'OPEN' | 'RESOLVED';
   `,
   styles: [`
     .loading { min-height: 50vh; display: grid; place-content: center; }
-    .power-bi-card { overflow: hidden; margin-bottom: 20px; }
-    iframe { display: block; width: 100%; height: min(72vh, 820px); border: 0; }
+    .metabase-card { overflow: hidden; margin-bottom: 20px; }
+    metabase-dashboard { display: block; width: 100%; min-height: min(72vh, 820px); }
     .configuration-card { display: flex; gap: 18px; align-items: flex-start; padding: 24px; margin-bottom: 20px; border: 1px dashed #9bbba5; background: #f7fcf8; }
     .configuration-card > mat-icon { color: var(--brand); font-size: 36px; width: 36px; height: 36px; }
     .configuration-card h2, .configuration-card p { margin: 0 0 8px; }
@@ -92,19 +90,24 @@ type Status = 'OPEN' | 'RESOLVED';
     code { overflow-wrap: anywhere; }
     @media (max-width: 760px) { .metrics { grid-template-columns: 1fr; } mat-button-toggle-group { width: 100%; } mat-button-toggle { flex: 1; } }
   `],
-  changeDetection: ChangeDetectionStrategy.OnPush
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  schemas: [CUSTOM_ELEMENTS_SCHEMA]
 })
 export class DashboardComponent {
   private readonly http = inject(HttpClient);
   private readonly api = inject(ApiService);
-  private readonly sanitizer = inject(DomSanitizer);
+  private readonly destroyRef = inject(DestroyRef);
+  private refresh?: Subscription;
   readonly status = signal<Status>('OPEN');
   readonly loading = signal(true);
   readonly data = signal<DashboardData | null>(null);
-  readonly embedUrl = signal<SafeResourceUrl | null>(null);
+  readonly embedToken = signal<string | null>(null);
   readonly displayedColumns = signal(['situation', 'location', 'reportedAt', 'interactions']);
 
-  constructor() { this.load(); }
+  constructor() {
+    this.load();
+    this.destroyRef.onDestroy(() => this.refresh?.unsubscribe());
+  }
 
   changeStatus(status: Status): void {
     this.status.set(status);
@@ -121,21 +124,44 @@ export class DashboardComponent {
   private load(): void {
     this.loading.set(true);
     const dataRequest = this.http.get<DashboardData>(this.api.url(`analytics/dashboard?status=${this.status()}&limit=20`));
-    const configRequest = this.http.get<PowerBiConfig>(this.api.url('analytics/power-bi/config'));
+    const configRequest = this.http.get<MetabaseConfig>(this.api.url('analytics/metabase/config'));
     forkJoin({ data: dataRequest, config: configRequest }).pipe(finalize(() => this.loading.set(false))).subscribe({
       next: result => {
         this.data.set(result.data);
-        if (result.config.enabled && result.config.embedUrl && this.isPowerBiUrl(result.config.embedUrl)) {
-          this.embedUrl.set(this.sanitizer.bypassSecurityTrustResourceUrl(result.config.embedUrl));
+        if (result.config.enabled && result.config.url && result.config.dashboardId && this.isMetabaseUrl(result.config.url)) {
+          this.loadEmbed(result.config.url);
         }
       }
     });
   }
 
-  private isPowerBiUrl(value: string): boolean {
+  private loadEmbed(url: string): void {
+    (window as Window & { metabaseConfig?: object }).metabaseConfig = {
+      isGuest: true,
+      instanceUrl: url,
+      locale: 'pt-BR'
+    };
+    if (!document.querySelector('script[data-metabase-embed]')) {
+      const script = document.createElement('script');
+      script.src = `${url}/app/embed.js`;
+      script.defer = true;
+      script.dataset['metabaseEmbed'] = 'true';
+      document.head.appendChild(script);
+    }
+    if (!this.refresh) {
+      this.refresh = timer(0, 8 * 60 * 1000).subscribe(() => {
+        this.http.post<MetabaseToken>(this.api.url('analytics/metabase/token'), {}).subscribe({
+          next: result => this.embedToken.set(result.jwt),
+          error: () => this.embedToken.set(null)
+        });
+      });
+    }
+  }
+
+  private isMetabaseUrl(value: string): boolean {
     try {
       const url = new URL(value);
-      return url.protocol === 'https:' && (url.hostname === 'app.powerbi.com' || url.hostname.endsWith('.powerbi.com'));
+      return url.origin === value && (url.protocol === 'https:' || (url.protocol === 'http:' && url.hostname === 'localhost'));
     } catch { return false; }
   }
 }

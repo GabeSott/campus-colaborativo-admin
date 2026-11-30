@@ -15,7 +15,7 @@ public class OpenApiConfig {
         String scheme = "bearerAuth";
         return new OpenAPI()
                 .info(new Info().title("Campus Participativo Admin API").version("0.1.0")
-                        .description("API do módulo administrativo e consultas analíticas para Power BI."))
+                        .description("API do módulo administrativo e consultas analíticas para Metabase."))
                 .addSecurityItem(new SecurityRequirement().addList(scheme))
                 .components(new Components().addSecuritySchemes(scheme,
                         new SecurityScheme().name(scheme).type(SecurityScheme.Type.HTTP).scheme("bearer").bearerFormat("JWT")));

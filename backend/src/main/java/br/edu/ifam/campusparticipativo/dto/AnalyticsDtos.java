@@ -20,5 +20,6 @@ public final class AnalyticsDtos {
             List<Metric> byLocation,
             List<Metric> byHour) {}
 
-    public record PowerBiConfig(boolean enabled, String reportId, String embedUrl) {}
+    public record MetabaseConfig(boolean enabled, String url, Integer dashboardId) {}
+    public record MetabaseToken(String jwt) {}
 }
