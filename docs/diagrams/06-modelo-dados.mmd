@@ -1,0 +1,54 @@
+erDiagram
+  DEPARTMENTS o|--o{ USERS : possui
+  DEPARTMENTS ||--o{ LOCATIONS : possui
+  LOCATIONS ||--o{ OCCURRENCES : recebe
+  SITUATIONS ||--o{ OCCURRENCES : classifica
+  USERS o|--o{ OCCURRENCES : relata
+  OCCURRENCES ||--o{ OCCURRENCE_INTERACTIONS : recebe
+  USERS ||--o{ OCCURRENCE_INTERACTIONS : realiza
+  DEPARTMENTS {
+    uuid id PK
+    string acronym UK
+    string name
+  }
+  USERS {
+    uuid id PK
+    uuid department_id FK
+    string email UK
+    string role
+    boolean active
+    integer token_version
+  }
+  LOCATIONS {
+    uuid id PK
+    uuid department_id FK
+    string name
+  }
+  SITUATIONS {
+    uuid id PK
+    string name
+    string category
+  }
+  OCCURRENCES {
+    uuid id PK
+    uuid situation_id FK
+    uuid location_id FK
+    uuid reported_by FK
+    string status
+    datetime reported_at
+    datetime resolved_at
+  }
+  OCCURRENCE_INTERACTIONS {
+    uuid id PK
+    uuid occurrence_id FK
+    uuid user_id FK
+    string type
+  }
+  AUDIT_LOGS {
+    uuid id PK
+    uuid actor_id
+    string action
+    string entity_type
+    uuid entity_id
+    datetime occurred_at
+  }

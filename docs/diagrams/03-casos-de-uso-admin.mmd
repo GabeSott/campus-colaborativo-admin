@@ -1,0 +1,11 @@
+flowchart LR
+  A([Administrador]) --> U[Gerenciar usuários]
+  A --> D[Gerenciar departamentos]
+  A --> L[Gerenciar locais]
+  A --> S[Gerenciar situações]
+  A --> I[Consultar indicadores]
+  A --> T[Consultar auditoria]
+  A --> O[Simular registro de ocorrência]
+  N[Aplicativo móvel completo futuro] -.-> R[Registrar ocorrências por perfil próprio]
+  classDef futuro stroke-dasharray: 5 5,fill:#f5f5f5
+  class N,R futuro
