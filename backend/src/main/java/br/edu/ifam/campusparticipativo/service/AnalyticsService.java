@@ -3,6 +3,8 @@ package br.edu.ifam.campusparticipativo.service;
 import br.edu.ifam.campusparticipativo.dto.AnalyticsDtos;
 import br.edu.ifam.campusparticipativo.entity.OccurrenceStatus;
 import br.edu.ifam.campusparticipativo.repository.OccurrenceRepository;
+import java.time.Instant;
+import java.time.temporal.ChronoUnit;
 import java.util.List;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.stereotype.Service;
@@ -15,14 +17,37 @@ public class AnalyticsService {
     public AnalyticsService(OccurrenceRepository repository) { this.repository = repository; }
 
     @Transactional(readOnly = true)
-    public AnalyticsDtos.Dashboard dashboard(OccurrenceStatus status, int limit) {
-        List<AnalyticsDtos.Occurrence> recent = repository.findRecent(status, PageRequest.of(0, limit)).stream()
+    public AnalyticsDtos.Dashboard dashboard(OccurrenceStatus status, int limit, int days) {
+        Instant cutoff = cutoff(days);
+        AnalyticsDtos.RecentPage recent = recent(status, cutoff, 0, limit);
+        AnalyticsDtos.ResolutionStats resolutionStats = null;
+        if (status == OccurrenceStatus.RESOLVED) {
+            var summary = repository.resolutionSummary(cutoff);
+            resolutionStats = new AnalyticsDtos.ResolutionStats(summary.getAverageSeconds(), summary.getMedianSeconds(),
+                    summary.getWithinDay(), summary.getTotal());
+        }
+        return new AnalyticsDtos.Dashboard(recent.content(), recent.totalElements(),
+                metrics(repository.countBySituation(status, cutoff)),
+                metrics(repository.countByLocation(status, cutoff)),
+                status == OccurrenceStatus.OPEN ? metrics(repository.countByHour(cutoff)) : List.of(), resolutionStats);
+    }
+
+    @Transactional(readOnly = true)
+    public AnalyticsDtos.RecentPage recent(OccurrenceStatus status, int page, int size, int days) {
+        return recent(status, cutoff(days), page, size);
+    }
+
+    private AnalyticsDtos.RecentPage recent(OccurrenceStatus status, Instant cutoff, int page, int size) {
+        List<AnalyticsDtos.Occurrence> rows = repository.findRecent(status, cutoff, PageRequest.of(page, size)).stream()
                 .map(row -> new AnalyticsDtos.Occurrence(row.getId(), row.getSituation(), row.getCategory(),
                         row.getLocation(), row.getDepartment(), row.getShift(), row.getReportedAt(), row.getResolvedAt(),
                         safe(row.getConfirmations()), safe(row.getDenials()), safe(row.getTotalInteractions()), row.getResolutionSeconds()))
                 .toList();
-        return new AnalyticsDtos.Dashboard(recent, metrics(repository.countBySituation(status)),
-                metrics(repository.countByLocation(status)), metrics(repository.countByHour(status)));
+        return new AnalyticsDtos.RecentPage(rows, repository.countRecent(status, cutoff), page, size);
+    }
+
+    private Instant cutoff(int days) {
+        return days == 0 ? Instant.EPOCH : Instant.now().minus(days, ChronoUnit.DAYS);
     }
 
     private List<AnalyticsDtos.Metric> metrics(List<OccurrenceRepository.GroupCount> rows) {
