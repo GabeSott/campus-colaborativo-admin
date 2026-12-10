@@ -1,0 +1,11 @@
+flowchart LR
+  subgraph Atual[Implementado neste repositório]
+    C[Cadastros administrativos] --> DB[(Dados institucionais)]
+    R[Tela de simulação] --> O[(Ocorrências)]
+    DB --> API[API analítica]
+    O --> API
+    API --> D[Dashboard Angular e Metabase]
+  end
+  M[Aplicativo móvel completo futuro] -.->|registrará ocorrências| O
+  classDef futuro stroke-dasharray: 5 5,fill:#f5f5f5
+  class M futuro

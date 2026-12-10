@@ -1,0 +1,10 @@
+flowchart LR
+  G[Gestor / administrador] -->|usa| W[Interface web administrativa]
+  W -->|HTTPS e JWT| A[API Spring Boot]
+  A -->|JPA| P[(PostgreSQL da aplicação)]
+  W -->|incorporação assinada| M[Metabase]
+  M -->|leitura de views analíticas| P
+  S[Tela de simulação de ocorrências] -->|API autenticada| A
+  F[Aplicativo móvel futuro] -.->|integração planejada| A
+  classDef futuro stroke-dasharray: 5 5,fill:#f5f5f5
+  class F futuro

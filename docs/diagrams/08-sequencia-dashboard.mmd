@@ -1,0 +1,21 @@
+sequenceDiagram
+  actor Gestor
+  participant Web as Angular
+  participant API as Spring Boot
+  participant DB as PostgreSQL
+  participant MB as Metabase
+  Gestor->>Web: escolhe não resolvidas ou resolvidas
+  Web->>API: GET /analytics/dashboard?status=...
+  API->>DB: consulta views e ocorrências recentes
+  DB-->>API: métricas e lista
+  API-->>Web: dados do dashboard
+  Web->>API: GET /analytics/metabase/config
+  alt Metabase configurado
+    Web->>API: POST /analytics/metabase/token?status=...
+    API-->>Web: token assinado de curta duração
+    Web->>MB: incorpora painel com token
+    MB->>DB: lê views analíticas
+    MB-->>Web: gráficos filtrados
+  else não configurado
+    Web-->>Gestor: mostra aviso e dados da API
+  end

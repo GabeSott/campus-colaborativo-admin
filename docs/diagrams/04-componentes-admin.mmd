@@ -1,0 +1,10 @@
+flowchart LR
+  U[Administrador] --> FE[Angular / Nginx]
+  FE -->|JWT| API[Spring Boot]
+  API --> C[Controllers]
+  C --> S[Services]
+  S --> R[Repositories JPA]
+  R --> DB[(PostgreSQL)]
+  S --> SEC[Autenticação e auditoria]
+  FE -->|guest embedding| MB[Metabase]
+  MB -->|views analíticas| DB

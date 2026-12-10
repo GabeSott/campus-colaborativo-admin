@@ -17,3 +17,5 @@ coverage/
 Thumbs.db
 bom.json
 dependency-check-report.*
+docs/diagrams/*.svg
+docs/diagrams/*.png

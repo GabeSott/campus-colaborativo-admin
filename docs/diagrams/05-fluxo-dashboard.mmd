@@ -1,0 +1,8 @@
+flowchart LR
+  O[(Ocorrências e interações)] --> V[Views analíticas PostgreSQL]
+  V --> API[API: lista recente e métricas]
+  V --> MB[Metabase: gráficos]
+  API --> FE[Dashboard Angular]
+  MB --> FE
+  G[Gestor] -->|filtro OPEN / RESOLVED| FE
+  FE -->|indicadores e relatos| G

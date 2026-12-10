@@ -40,6 +40,8 @@ Angular/Nginx ──JWT──> Spring Boot ──JPA──> PostgreSQL
 
 O backend segue as camadas `controller`, `service`, `repository`, `entity`, `dto`, `mapper`, `security`, `config` e `exception`. Mais detalhes estão em [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) e [docs/METABASE.md](docs/METABASE.md).
 
+As fontes Mermaid dos diagramas e as instruções para gerar as imagens estão em [docs/DIAGRAMS.md](docs/DIAGRAMS.md).
+
 Para contribuir, consulte [CONTRIBUTING.md](CONTRIBUTING.md). Assistentes de código devem seguir também [AGENTS.md](AGENTS.md).
 
 ## Execução de desenvolvimento com Docker

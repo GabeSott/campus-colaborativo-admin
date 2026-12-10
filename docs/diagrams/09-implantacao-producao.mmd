@@ -1,0 +1,17 @@
+flowchart LR
+  U[Gestor no navegador] -->|HTTPS 443| N[Nginx / Angular]
+  N -->|proxy interno /api| B[Spring Boot]
+  N -->|HTTPS 3001| M[Metabase]
+  B -->|JDBC interno| P[(PostgreSQL da aplicação)]
+  M -->|leitura de views| P
+  M -->|metadados internos| PM[(PostgreSQL do Metabase)]
+  subgraph Host[Docker Compose: perfil de produção]
+    N
+    B
+    M
+    P
+    PM
+  end
+  F[Aplicativo móvel futuro] -.->|cliente a integrar| B
+  classDef futuro stroke-dasharray: 5 5,fill:#f5f5f5
+  class F futuro
