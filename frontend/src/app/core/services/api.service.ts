@@ -1,6 +1,6 @@
 import { HttpClient } from '@angular/common/http';
 import { inject, Injectable } from '@angular/core';
-import { map, Observable } from 'rxjs';
+import { EMPTY, expand, map, Observable, reduce } from 'rxjs';
 import { environment } from '../../../environments/environment';
 import { PageResponse } from '../models/api.models';
 
@@ -10,10 +10,14 @@ export class ApiService {
   private readonly baseUrl = environment.apiUrl;
 
   list<T>(resource: string): Observable<T[]> {
-    return this.page<T>(resource, 0, 100).pipe(map(response => response.content));
+    return this.page<T>(resource, 0, 100).pipe(
+      expand(response => response.last ? EMPTY : this.page<T>(resource, response.page + 1, 100)),
+      map(response => response.content),
+      reduce((items, pageItems) => [...items, ...pageItems], [] as T[])
+    );
   }
-  page<T>(resource: string, page = 0, size = 20): Observable<PageResponse<T>> {
-    return this.http.get<PageResponse<T>>(`${this.baseUrl}/${resource}`, { params: { page, size } });
+  page<T>(resource: string, page = 0, size = 20, search = ''): Observable<PageResponse<T>> {
+    return this.http.get<PageResponse<T>>(`${this.baseUrl}/${resource}`, { params: { page, size, ...(search ? { search } : {}) } });
   }
   get<T>(resource: string, id: string): Observable<T> { return this.http.get<T>(`${this.baseUrl}/${resource}/${id}`); }
   post<T>(resource: string, body: unknown): Observable<T> { return this.http.post<T>(`${this.baseUrl}/${resource}`, body); }

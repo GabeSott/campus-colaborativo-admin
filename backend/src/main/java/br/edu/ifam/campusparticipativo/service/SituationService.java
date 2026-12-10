@@ -9,6 +9,7 @@ import br.edu.ifam.campusparticipativo.mapper.AdministrativeMapper;
 import br.edu.ifam.campusparticipativo.repository.SituationRepository;
 import java.util.List;
 import java.util.UUID;
+import java.util.Locale;
 import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -28,8 +29,10 @@ public class SituationService {
     }
 
     @Transactional(readOnly = true)
-    public PageResponse<SituationDtos.Response> findAll(int page, int size) {
-        return PageResponse.from(repository.findAll(PageRequest.of(page, size, Sort.by("name"))).map(mapper::toResponse));
+    public PageResponse<SituationDtos.Response> findAll(int page, int size, String search) {
+        var pageable = PageRequest.of(page, size, Sort.by("name").and(Sort.by("id")));
+        String term = search == null ? "" : search.trim().toLowerCase(Locale.ROOT);
+        return PageResponse.from((term.isEmpty() ? repository.findAll(pageable) : repository.search("%" + term + "%", pageable)).map(mapper::toResponse));
     }
 
     @Transactional(readOnly = true)

@@ -127,18 +127,21 @@ Prefixo: `/api/v1`.
 | `POST /analytics/metabase/token` | Token de curta duração para o dashboard do status solicitado |
 | `POST /occurrences` | Registrar nova ocorrência autenticada |
 
-Exceto login, todas as rotas exigem `Authorization: Bearer <token>` e `ROLE_ADMIN`. Listagens aceitam `page` e `size`; o tamanho máximo é 100.
+Exceto login, todas as rotas exigem `Authorization: Bearer <token>` e `ROLE_ADMIN`. Listagens aceitam `page` (iniciando em 0) e `size` (de 1 a 100) e retornam `content`, `totalElements` e dados da página. Departamentos, locais, situações e usuários também aceitam `search` para buscar em todos os registros antes da paginação. A busca cobre sigla e nome de departamento; nome do local e sigla do departamento; nome e categoria da situação; nome, e-mail, cargo e sigla do departamento do usuário.
+
+Os cadastros exibem 20, 50 ou 100 registros por página. Os seletores dos formulários percorrem todas as páginas dos catálogos para incluir opções além das primeiras 100.
 
 ## App de ocorrências
 
 Há uma tela mock em `/app-ocorrencias` para simular o aplicativo de reportes. Ela consome dados reais do backend:
 
 - `GET /api/v1/analytics/dashboard`
+- `GET /api/v1/analytics/recent?status=OPEN&page=0&size=20`
 - `GET /api/v1/situations`
 - `GET /api/v1/locations`
 - `POST /api/v1/occurrences`
 
-Essa tela serve para validar navegação, catálogo de situações e locais, e o fluxo de registro de ocorrência usando os mesmos contratos da API.
+Essa tela serve para validar navegação, catálogo de situações e locais, e o fluxo de registro de ocorrência usando os mesmos contratos da API. A lista de ocorrências recentes usa paginação de 20 registros no servidor.
 
 ## Metabase
 
