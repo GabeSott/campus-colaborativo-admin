@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, ChangeDetectorRef, Component, computed, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, ChangeDetectorRef, Component, inject, signal } from '@angular/core';
 import { FormControl, ReactiveFormsModule, UntypedFormBuilder, UntypedFormGroup, ValidatorFn, Validators } from '@angular/forms';
 import { HttpErrorResponse } from '@angular/common/http';
 import { MatButtonModule } from '@angular/material/button';
@@ -7,12 +7,13 @@ import { MatCheckboxModule } from '@angular/material/checkbox';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatIconModule } from '@angular/material/icon';
 import { MatInputModule } from '@angular/material/input';
+import { MatPaginatorModule, PageEvent } from '@angular/material/paginator';
 import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 import { MatSelectModule } from '@angular/material/select';
 import { MatSnackBar, MatSnackBarModule } from '@angular/material/snack-bar';
 import { MatTableModule } from '@angular/material/table';
 import { ActivatedRoute } from '@angular/router';
-import { finalize } from 'rxjs';
+import { debounceTime, distinctUntilChanged, finalize } from 'rxjs';
 import { ApiError, Department } from '../../core/models/api.models';
 import { ApiService } from '../../core/services/api.service';
 import { CrudDefinition, CrudField, CrudResource, EntityRow } from './crud.models';
@@ -21,7 +22,7 @@ import { CrudDefinition, CrudField, CrudResource, EntityRow } from './crud.model
   selector: 'app-crud-page',
   standalone: true,
   imports: [ReactiveFormsModule, MatButtonModule, MatCardModule, MatCheckboxModule, MatFormFieldModule,
-    MatIconModule, MatInputModule, MatProgressSpinnerModule, MatSelectModule, MatSnackBarModule, MatTableModule],
+    MatIconModule, MatInputModule, MatPaginatorModule, MatProgressSpinnerModule, MatSelectModule, MatSnackBarModule, MatTableModule],
   template: `
     <div class="page">
       <header class="page-header">
@@ -85,15 +86,17 @@ import { CrudDefinition, CrudField, CrudResource, EntityRow } from './crud.model
             <mat-label>Buscar</mat-label><mat-icon matPrefix>search</mat-icon>
             <input matInput [formControl]="search">
           </mat-form-field>
-          <span class="muted">{{ filteredRows().length }} registro(s)</span>
+          <span class="muted">{{ total() }} registro(s)</span>
         </div>
         @if (loading()) {
           <div class="state"><mat-spinner diameter="36" /></div>
-        } @else if (filteredRows().length === 0) {
+        } @else if (loadError()) {
+          <div class="state" role="alert"><p>Não foi possível carregar os registros.</p><button mat-stroked-button (click)="load()">Tentar novamente</button></div>
+        } @else if (rows().length === 0) {
           <div class="state"><mat-icon>inbox</mat-icon><p>Nenhum registro encontrado.</p></div>
         } @else {
           <div class="table-scroll">
-            <table mat-table [dataSource]="filteredRows()">
+            <table mat-table [dataSource]="rows()">
               @for (field of tableFields; track field.key) {
                 <ng-container [matColumnDef]="field.key">
                   <th mat-header-cell *matHeaderCellDef>{{ field.label }}</th>
@@ -119,6 +122,8 @@ import { CrudDefinition, CrudField, CrudResource, EntityRow } from './crud.model
             </table>
           </div>
         }
+        <mat-paginator [length]="total()" [pageIndex]="page()" [pageSize]="pageSize()"
+          [pageSizeOptions]="[20, 50, 100]" (page)="changePage($event)" aria-label="Páginas de registros" />
       </mat-card>
     </div>
   `,
@@ -155,19 +160,22 @@ export class CrudPageComponent {
   readonly editingId = signal<string | null>(null);
   readonly mfaSetup = signal<{ key: string; uri: string } | null>(null);
   readonly rows = signal<EntityRow[]>([]);
+  readonly total = signal(0);
+  readonly page = signal(0);
+  readonly pageSize = signal(20);
+  readonly loadError = signal(false);
   readonly search = new FormControl('', { nonNullable: true });
   readonly definition = this.createDefinition(this.route.snapshot.data['resource'] as CrudResource);
   readonly tableFields = this.definition.fields.filter(field => !field.hideInTable && field.type !== 'password');
   readonly columns = [...this.tableFields.map(field => field.key), 'actions'];
   readonly form: UntypedFormGroup = this.buildForm();
-  readonly filteredRows = computed(() => {
-    const term = this.search.value.trim().toLocaleLowerCase('pt-BR');
-    if (!term) return this.rows();
-    return this.rows().filter(row => this.tableFields.some(field => this.display(row, field).toLocaleLowerCase('pt-BR').includes(term)));
-  });
+  private loadSequence = 0;
 
   constructor() {
-    this.search.valueChanges.subscribe(() => this.rows.update(rows => [...rows]));
+    this.search.valueChanges.pipe(debounceTime(300), distinctUntilChanged()).subscribe(() => {
+      this.page.set(0);
+      this.load();
+    });
     this.loadOptions();
     this.load();
   }
@@ -239,11 +247,33 @@ export class CrudPageComponent {
     return String(value ?? '—');
   }
 
-  private load(): void {
+  changePage(event: PageEvent): void {
+    this.page.set(event.pageIndex);
+    this.pageSize.set(event.pageSize);
+    this.load();
+  }
+
+  load(): void {
+    const sequence = ++this.loadSequence;
     this.loading.set(true);
-    this.api.list<EntityRow>(this.definition.resource).pipe(finalize(() => this.loading.set(false))).subscribe({
-      next: rows => this.rows.set(rows),
-      error: error => this.handleError(error)
+    this.loadError.set(false);
+    this.api.page<EntityRow>(this.definition.resource, this.page(), this.pageSize(), this.search.value.trim())
+      .pipe(finalize(() => { if (sequence === this.loadSequence) this.loading.set(false); })).subscribe({
+      next: result => {
+        if (sequence !== this.loadSequence) return;
+        if (result.content.length === 0 && result.totalElements > 0 && this.page() > 0) {
+          this.page.set(Math.max(0, Math.ceil(result.totalElements / this.pageSize()) - 1));
+          this.load();
+          return;
+        }
+        this.rows.set(result.content);
+        this.total.set(result.totalElements);
+      },
+      error: error => {
+        if (sequence !== this.loadSequence) return;
+        this.loadError.set(true);
+        this.handleError(error);
+      }
     });
   }
 

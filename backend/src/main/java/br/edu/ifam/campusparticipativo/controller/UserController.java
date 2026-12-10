@@ -22,8 +22,9 @@ public class UserController {
     public UserController(UserService service) { this.service = service; }
     @GetMapping public ResponseEntity<PageResponse<UserDtos.Response>> findAll(
             @RequestParam(defaultValue = "0") @Min(0) int page,
-            @RequestParam(defaultValue = "20") @Min(1) @Max(100) int size) {
-        return ResponseEntity.ok(service.findAll(page, size));
+            @RequestParam(defaultValue = "20") @Min(1) @Max(100) int size,
+            @RequestParam(defaultValue = "") String search) {
+        return ResponseEntity.ok(service.findAll(page, size, search));
     }
     @GetMapping("/roles") public ResponseEntity<List<Role>> roles() { return ResponseEntity.ok(List.of(Role.values())); }
     @GetMapping("/{id}") public ResponseEntity<UserDtos.Response> findById(@PathVariable UUID id) { return ResponseEntity.ok(service.findById(id)); }

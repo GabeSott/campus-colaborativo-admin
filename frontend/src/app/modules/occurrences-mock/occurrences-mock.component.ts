@@ -5,6 +5,7 @@ import { MatButtonModule } from '@angular/material/button';
 import { MatCardModule } from '@angular/material/card';
 import { MatIconModule } from '@angular/material/icon';
 import { MatInputModule } from '@angular/material/input';
+import { MatPaginatorModule, PageEvent } from '@angular/material/paginator';
 import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 import { MatSelectModule } from '@angular/material/select';
 import { MatSnackBar, MatSnackBarModule } from '@angular/material/snack-bar';
@@ -16,7 +17,7 @@ import {
   CreateOccurrenceResponse,
   DashboardData,
   Location,
-  OccurrenceRow,
+  RecentPage,
   Situation
 } from '../../core/models/api.models';
 
@@ -31,6 +32,7 @@ type Status = 'OPEN' | 'RESOLVED';
     MatCardModule,
     MatIconModule,
     MatInputModule,
+    MatPaginatorModule,
     MatProgressSpinnerModule,
     MatSelectModule,
     MatSnackBarModule,
@@ -57,7 +59,7 @@ type Status = 'OPEN' | 'RESOLVED';
       } @else {
         @if (dashboard(); as data) {
           <section class="metrics">
-            <mat-card><span>Ocorrências</span><strong>{{ data.recentOccurrences.length }}</strong></mat-card>
+            <mat-card><span>Ocorrências</span><strong>{{ data.recentTotal }}</strong></mat-card>
             <mat-card><span>Situações</span><strong>{{ data.bySituation.length }}</strong></mat-card>
             <mat-card><span>Locais</span><strong>{{ data.byLocation.length }}</strong></mat-card>
             <mat-card><span>Horários</span><strong>{{ data.byHour.length }}</strong></mat-card>
@@ -125,12 +127,16 @@ type Status = 'OPEN' | 'RESOLVED';
             <div class="panel-head">
               <div>
                 <h2>Ocorrências recentes</h2>
-                <p class="muted">Dados reais vindos de <code>/api/v1/analytics/dashboard</code>.</p>
+                <p class="muted">Registros do backend, organizados em páginas.</p>
               </div>
             </div>
 
             @if (dashboard(); as data) {
-              @if (data.recentOccurrences.length === 0) {
+              @if (recentLoading()) {
+                <div class="empty" role="status"><mat-spinner diameter="28" /><p>Carregando registros…</p></div>
+              } @else if (recentError()) {
+                <div class="empty" role="alert"><p>Não foi possível carregar esta página.</p><button mat-stroked-button (click)="loadRecentPage()">Tentar novamente</button></div>
+              } @else if (data.recentOccurrences.length === 0) {
                 <div class="empty">
                   <mat-icon>check_circle</mat-icon>
                   <p>Não há ocorrências nesta situação.</p>
@@ -167,6 +173,9 @@ type Status = 'OPEN' | 'RESOLVED';
                   </table>
                 </div>
               }
+              <mat-paginator [length]="data.recentTotal" [pageIndex]="page()" [pageSize]="pageSize"
+                [hidePageSize]="true" [showFirstLastButtons]="true" (page)="changePage($event)"
+                aria-label="Navegar entre páginas de ocorrências" />
             }
           </mat-card>
         </section>
@@ -226,6 +235,12 @@ export class OccurrencesMockComponent {
   readonly situations = signal<Situation[]>([]);
   readonly locations = signal<Location[]>([]);
   readonly lastCreated = signal<CreateOccurrenceResponse | null>(null);
+  readonly page = signal(0);
+  readonly pageSize = 20;
+  readonly recentLoading = signal(false);
+  readonly recentError = signal(false);
+  private recentSequence = 0;
+  private dashboardSequence = 0;
   readonly displayedColumns = computed(() =>
     this.status() === 'RESOLVED'
       ? ['situation', 'location', 'department', 'reportedAt', 'interactions', 'resolvedAt']
@@ -243,8 +258,32 @@ export class OccurrencesMockComponent {
   }
 
   changeStatus(value: Status): void {
+    if (this.status() === value) return;
     this.status.set(value);
+    this.page.set(0);
     this.loadDashboard();
+  }
+
+  changePage(event: PageEvent): void {
+    if (event.pageIndex === this.page()) return;
+    this.page.set(event.pageIndex);
+    this.loadRecentPage();
+  }
+
+  loadRecentPage(): void {
+    const sequence = ++this.recentSequence;
+    const selectedStatus = this.status();
+    this.recentLoading.set(true);
+    this.recentError.set(false);
+    this.http.get<RecentPage>(this.api.url(`analytics/recent?status=${selectedStatus}&page=${this.page()}&size=${this.pageSize}`))
+      .pipe(finalize(() => { if (sequence === this.recentSequence) this.recentLoading.set(false); }))
+      .subscribe({
+        next: result => {
+          if (sequence !== this.recentSequence || selectedStatus !== this.status()) return;
+          this.dashboard.update(data => data ? { ...data, recentOccurrences: result.content, recentTotal: result.totalElements } : data);
+        },
+        error: () => { if (sequence === this.recentSequence) this.recentError.set(true); }
+      });
   }
 
   submit(): void {
@@ -260,6 +299,7 @@ export class OccurrencesMockComponent {
       next: created => {
         this.lastCreated.set(created);
         this.snackBar.open('Ocorrência registrada com sucesso.', 'Fechar', { duration: 4000 });
+        this.page.set(0);
         this.loadDashboard();
       },
       error: error => this.snackBar.open(this.errorMessage(error), 'Fechar', { duration: 5000 })
@@ -271,29 +311,36 @@ export class OccurrencesMockComponent {
   }
 
   private load(): void {
+    const sequence = ++this.dashboardSequence;
+    const selectedStatus = this.status();
     this.loading.set(true);
     forkJoin({
-      dashboard: this.http.get<DashboardData>(this.api.url(`analytics/dashboard?status=${this.status()}&limit=20`)),
+      dashboard: this.http.get<DashboardData>(this.api.url(`analytics/dashboard?status=${selectedStatus}&limit=20`)),
       situations: this.api.list<Situation>('situations'),
       locations: this.api.list<Location>('locations')
-    }).pipe(finalize(() => this.loading.set(false))).subscribe({
+    }).pipe(finalize(() => { if (sequence === this.dashboardSequence) this.loading.set(false); })).subscribe({
       next: result => {
-        this.dashboard.set(result.dashboard);
+        if (sequence === this.dashboardSequence) this.dashboard.set(result.dashboard);
         this.situations.set(result.situations);
         this.locations.set(result.locations);
         this.applyDefaultSelection();
       },
-      error: error => this.snackBar.open(this.errorMessage(error), 'Fechar', { duration: 5000 })
+      error: error => { if (sequence === this.dashboardSequence) this.snackBar.open(this.errorMessage(error), 'Fechar', { duration: 5000 }); }
     });
   }
 
   private loadDashboard(): void {
+    const sequence = ++this.dashboardSequence;
+    ++this.recentSequence;
+    this.recentLoading.set(false);
+    this.recentError.set(false);
     this.loading.set(true);
-    this.http.get<DashboardData>(this.api.url(`analytics/dashboard?status=${this.status()}&limit=20`)).pipe(
-      finalize(() => this.loading.set(false))
+    const selectedStatus = this.status();
+    this.http.get<DashboardData>(this.api.url(`analytics/dashboard?status=${selectedStatus}&limit=20`)).pipe(
+      finalize(() => { if (sequence === this.dashboardSequence) this.loading.set(false); })
     ).subscribe({
-      next: dashboard => this.dashboard.set(dashboard),
-      error: error => this.snackBar.open(this.errorMessage(error), 'Fechar', { duration: 5000 })
+      next: dashboard => { if (sequence === this.dashboardSequence) this.dashboard.set(dashboard); },
+      error: error => { if (sequence === this.dashboardSequence) this.snackBar.open(this.errorMessage(error), 'Fechar', { duration: 5000 }); }
     });
   }
 

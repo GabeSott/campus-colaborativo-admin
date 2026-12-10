@@ -21,8 +21,9 @@ public class LocationController {
     public LocationController(LocationService service) { this.service = service; }
     @GetMapping public ResponseEntity<PageResponse<LocationDtos.Response>> findAll(
             @RequestParam(defaultValue = "0") @Min(0) int page,
-            @RequestParam(defaultValue = "20") @Min(1) @Max(100) int size) {
-        return ResponseEntity.ok(service.findAll(page, size));
+            @RequestParam(defaultValue = "20") @Min(1) @Max(100) int size,
+            @RequestParam(defaultValue = "") String search) {
+        return ResponseEntity.ok(service.findAll(page, size, search));
     }
     @GetMapping("/{id}") public ResponseEntity<LocationDtos.Response> findById(@PathVariable UUID id) { return ResponseEntity.ok(service.findById(id)); }
     @PostMapping public ResponseEntity<LocationDtos.Response> create(@Valid @RequestBody LocationDtos.Request request) {

@@ -13,6 +13,7 @@ import br.edu.ifam.campusparticipativo.security.AuthenticatedUser;
 import br.edu.ifam.campusparticipativo.security.MfaService;
 import br.edu.ifam.campusparticipativo.util.TextNormalizer;
 import java.util.UUID;
+import java.util.Locale;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Sort;
 import org.springframework.security.core.context.SecurityContextHolder;
@@ -41,8 +42,10 @@ public class UserService {
     }
 
     @Transactional(readOnly = true)
-    public PageResponse<UserDtos.Response> findAll(int page, int size) {
-        return PageResponse.from(repository.findAll(PageRequest.of(page, size, Sort.by("name"))).map(mapper::toResponse));
+    public PageResponse<UserDtos.Response> findAll(int page, int size, String search) {
+        var pageable = PageRequest.of(page, size, Sort.by("name").and(Sort.by("id")));
+        String term = search == null ? "" : search.trim().toLowerCase(Locale.ROOT);
+        return PageResponse.from((term.isEmpty() ? repository.findAll(pageable) : repository.search("%" + term + "%", pageable)).map(mapper::toResponse));
     }
 
     @Transactional(readOnly = true)

@@ -29,8 +29,10 @@ public class DepartmentService {
     }
 
     @Transactional(readOnly = true)
-    public PageResponse<DepartmentDtos.Response> findAll(int page, int size) {
-        return PageResponse.from(repository.findAll(PageRequest.of(page, size, Sort.by("acronym"))).map(mapper::toResponse));
+    public PageResponse<DepartmentDtos.Response> findAll(int page, int size, String search) {
+        var pageable = PageRequest.of(page, size, Sort.by("acronym").and(Sort.by("id")));
+        String term = search == null ? "" : search.trim().toLowerCase(Locale.ROOT);
+        return PageResponse.from((term.isEmpty() ? repository.findAll(pageable) : repository.search("%" + term + "%", pageable)).map(mapper::toResponse));
     }
 
     @Transactional(readOnly = true)

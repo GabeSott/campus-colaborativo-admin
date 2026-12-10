@@ -17,6 +17,10 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.ArgumentCaptor;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.data.domain.PageImpl;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Sort;
+import java.util.List;
 
 @ExtendWith(MockitoExtension.class)
 class DepartmentServiceTest {
@@ -49,5 +53,19 @@ class DepartmentServiceTest {
         assertThatThrownBy(() -> service.create(new DepartmentDtos.Request("DAIC", "Informática")))
                 .isInstanceOf(BusinessException.class)
                 .hasMessageContaining("sigla");
+    }
+
+    @Test
+    void shouldSearchAcrossPagesAndReturnTotalCount() {
+        var pageable = PageRequest.of(2, 20, Sort.by("acronym").and(Sort.by("id")));
+        when(repository.search("%informática%", pageable))
+                .thenReturn(new PageImpl<>(List.of(new Department("DAIC", "Informática")), pageable, 41));
+
+        var result = service.findAll(2, 20, " Informática ");
+
+        assertThat(result.page()).isEqualTo(2);
+        assertThat(result.totalElements()).isEqualTo(41);
+        assertThat(result.content()).extracting(DepartmentDtos.Response::acronym).containsExactly("DAIC");
+        verify(repository).search("%informática%", pageable);
     }
 }
