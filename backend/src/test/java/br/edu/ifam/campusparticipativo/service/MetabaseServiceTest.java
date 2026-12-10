@@ -14,22 +14,22 @@ class MetabaseServiceTest {
 
     @Test
     void signsOnlyConfiguredDashboard() {
-        MetabaseService service = new MetabaseService("https://bi.example.org:3001", "42", SECRET);
-        String jwt = service.token(OccurrenceStatus.RESOLVED).jwt();
+        MetabaseService service = new MetabaseService("https://bi.example.org:3001", "42", "43", SECRET);
+        String jwt = service.token(OccurrenceStatus.RESOLVED, 30).jwt();
         var claims = Jwts.parser()
                 .verifyWith(Keys.hmacShaKeyFor(SECRET.getBytes(StandardCharsets.UTF_8)))
                 .build().parseSignedClaims(jwt).getPayload();
 
-        assertThat(claims.get("resource")).isEqualTo(java.util.Map.of("dashboard", 42));
-        assertThat(claims.get("params")).isEqualTo(java.util.Map.of("status", "RESOLVED"));
+        assertThat(claims.get("resource")).isEqualTo(java.util.Map.of("dashboard", 43));
+        assertThat(claims.get("params")).isEqualTo(java.util.Map.of("days", 30));
         assertThat(claims.getExpiration().getTime() - claims.getIssuedAt().getTime()).isEqualTo(600_000);
     }
 
     @Test
     void usesMetabaseCompatibleAlgorithmForLongSecret() {
         String longSecret = "0123456789abcdef".repeat(4);
-        String jwt = new MetabaseService("http://localhost:3000", "4", longSecret)
-                .token(OccurrenceStatus.OPEN).jwt();
+        String jwt = new MetabaseService("http://localhost:3000", "4", "5", longSecret)
+                .token(OccurrenceStatus.OPEN, 0).jwt();
 
         assertThat(new String(java.util.Base64.getUrlDecoder().decode(jwt.split("\\.")[0]), StandardCharsets.UTF_8))
                 .contains("\"alg\":\"HS256\"");
@@ -41,14 +41,22 @@ class MetabaseServiceTest {
 
     @Test
     void doesNotIssueTokenUntilConfigured() {
-        MetabaseService service = new MetabaseService("", "", "");
+        MetabaseService service = new MetabaseService("", "", "", "");
         assertThat(service.config().enabled()).isFalse();
-        assertThatThrownBy(() -> service.token(OccurrenceStatus.OPEN)).isInstanceOf(IllegalStateException.class);
+        assertThatThrownBy(() -> service.token(OccurrenceStatus.OPEN, 0)).isInstanceOf(IllegalStateException.class);
     }
 
     @Test
     void rejectsUntrustedOrigins() {
-        assertThatThrownBy(() -> new MetabaseService("http://evil.example.org", "42", SECRET))
+        assertThatThrownBy(() -> new MetabaseService("http://evil.example.org", "42", "43", SECRET))
                 .isInstanceOf(IllegalStateException.class);
+    }
+
+    @Test
+    void requiresSeparateResolvedDashboard() {
+        MetabaseService service = new MetabaseService("http://localhost:3000", "42", "", SECRET);
+        assertThat(service.config().enabled()).isTrue();
+        assertThat(service.config().resolvedDashboardId()).isNull();
+        assertThatThrownBy(() -> service.token(OccurrenceStatus.RESOLVED, 0)).isInstanceOf(IllegalStateException.class);
     }
 }

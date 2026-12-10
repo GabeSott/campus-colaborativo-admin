@@ -49,6 +49,7 @@ export interface MetabaseConfig {
   enabled: boolean;
   url?: string;
   dashboardId?: number;
+  resolvedDashboardId?: number;
 }
 export interface MetabaseToken { jwt: string; }
 
@@ -68,11 +69,25 @@ export interface OccurrenceRow {
 }
 
 export interface Metric { label: string; total: number; }
+export interface ResolutionStats {
+  averageSeconds?: number;
+  medianSeconds?: number;
+  withinDay: number;
+  total: number;
+}
 export interface DashboardData {
   recentOccurrences: OccurrenceRow[];
+  recentTotal: number;
   bySituation: Metric[];
   byLocation: Metric[];
   byHour: Metric[];
+  resolutionStats?: ResolutionStats;
+}
+export interface RecentPage {
+  content: OccurrenceRow[];
+  totalElements: number;
+  page: number;
+  size: number;
 }
 
 export interface CreateOccurrenceRequest {

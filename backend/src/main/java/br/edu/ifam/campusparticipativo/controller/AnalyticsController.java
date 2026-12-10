@@ -27,14 +27,24 @@ public class AnalyticsController {
     @GetMapping("/dashboard")
     public ResponseEntity<AnalyticsDtos.Dashboard> dashboard(
             @RequestParam(defaultValue = "OPEN") OccurrenceStatus status,
-            @RequestParam(defaultValue = "20") @Min(1) @Max(100) int limit) {
-        return ResponseEntity.ok(analyticsService.dashboard(status, limit));
+            @RequestParam(defaultValue = "20") @Min(1) @Max(100) int limit,
+            @RequestParam(defaultValue = "0") @Min(0) @Max(3650) int days) {
+        return ResponseEntity.ok(analyticsService.dashboard(status, limit, days));
+    }
+    @GetMapping("/recent")
+    public ResponseEntity<AnalyticsDtos.RecentPage> recent(
+            @RequestParam(defaultValue = "OPEN") OccurrenceStatus status,
+            @RequestParam(defaultValue = "0") @Min(0) @Max(10000) int page,
+            @RequestParam(defaultValue = "20") @Min(1) @Max(100) int size,
+            @RequestParam(defaultValue = "0") @Min(0) @Max(3650) int days) {
+        return ResponseEntity.ok(analyticsService.recent(status, page, size, days));
     }
     @GetMapping("/metabase/config")
     public ResponseEntity<AnalyticsDtos.MetabaseConfig> metabaseConfig() { return ResponseEntity.ok(metabaseService.config()); }
     @PostMapping("/metabase/token")
     public ResponseEntity<AnalyticsDtos.MetabaseToken> metabaseToken(
-            @RequestParam(defaultValue = "OPEN") OccurrenceStatus status) {
-        return ResponseEntity.ok(metabaseService.token(status));
+            @RequestParam(defaultValue = "OPEN") OccurrenceStatus status,
+            @RequestParam(defaultValue = "0") @Min(0) @Max(3650) int days) {
+        return ResponseEntity.ok(metabaseService.token(status, days));
     }
 }

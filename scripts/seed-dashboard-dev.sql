@@ -1,5 +1,6 @@
 -- Development dashboard data only. Run against the development Compose database.
 -- All generated records use deterministic IDs and DEMO labels; reruns add no duplicates.
+-- Existing DEMO occurrences receive updated resolution times so all chart ranges can be tested.
 BEGIN;
 
 INSERT INTO departments (id, acronym, name)
@@ -59,9 +60,19 @@ SELECT md5('campus-dashboard-demo:occurrence:' || i)::uuid,
        CASE WHEN i % 3 = 0 THEN 'OPEN' ELSE 'RESOLVED' END,
        reported_at,
        CASE WHEN i % 3 = 0 THEN NULL
-            ELSE reported_at + make_interval(hours => 1 + i % 8, mins => (i * 11) % 60) END
+            ELSE reported_at +
+              CASE WHEN i % 11 = 0 THEN interval '4 days'
+                   WHEN i % 7 = 0 THEN interval '2 days'
+                   WHEN i % 5 = 0 THEN interval '8 hours'
+                   WHEN i % 2 = 0 THEN interval '2 hours'
+                   ELSE interval '35 minutes' END
+              + make_interval(mins => (i * 11) % 30) END
 FROM sample
-ON CONFLICT DO NOTHING;
+ON CONFLICT (id) DO UPDATE
+SET resolved_at = occurrences.reported_at + (EXCLUDED.resolved_at - EXCLUDED.reported_at)
+WHERE occurrences.status = 'RESOLVED'
+  AND occurrences.resolved_at IS DISTINCT FROM
+      occurrences.reported_at + (EXCLUDED.resolved_at - EXCLUDED.reported_at);
 
 WITH active_users AS (
   SELECT id, row_number() OVER (ORDER BY id) AS user_number

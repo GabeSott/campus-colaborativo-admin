@@ -4,25 +4,40 @@ import { MatButtonModule } from '@angular/material/button';
 import { MatButtonToggleModule } from '@angular/material/button-toggle';
 import { MatCardModule } from '@angular/material/card';
 import { MatIconModule } from '@angular/material/icon';
+import { MatPaginatorIntl, MatPaginatorModule, PageEvent } from '@angular/material/paginator';
 import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 import { MatTableModule } from '@angular/material/table';
 import { forkJoin, finalize, Subscription, timer } from 'rxjs';
-import { DashboardData, MetabaseConfig, MetabaseToken, Metric } from '../../core/models/api.models';
+import { DashboardData, MetabaseConfig, MetabaseToken, Metric, RecentPage } from '../../core/models/api.models';
 import { ApiService } from '../../core/services/api.service';
 
 type Status = 'OPEN' | 'RESOLVED';
 
+function portuguesePaginator(): MatPaginatorIntl {
+  const labels = new MatPaginatorIntl();
+  labels.itemsPerPageLabel = 'Registros por página';
+  labels.nextPageLabel = 'Próxima página';
+  labels.previousPageLabel = 'Página anterior';
+  labels.firstPageLabel = 'Primeira página';
+  labels.lastPageLabel = 'Última página';
+  labels.getRangeLabel = (page, size, total) => total === 0
+    ? '0 de 0'
+    : `${page * size + 1}–${Math.min((page + 1) * size, total)} de ${total}`;
+  return labels;
+}
+
 @Component({
   selector: 'app-dashboard',
   standalone: true,
-  imports: [MatButtonModule, MatButtonToggleModule, MatCardModule, MatIconModule, MatProgressSpinnerModule, MatTableModule],
+  imports: [MatButtonModule, MatButtonToggleModule, MatCardModule, MatIconModule, MatPaginatorModule, MatProgressSpinnerModule, MatTableModule],
+  providers: [{ provide: MatPaginatorIntl, useFactory: portuguesePaginator }],
   template: `
     <div class="page dashboard-page">
       <header class="dashboard-hero">
         <div class="hero-copy">
           <span class="eyebrow">Painel administrativo</span>
           <h1>Panorama de ocorrências</h1>
-          <p>Explore os registros de desperdício no campus e acompanhe onde a atenção é mais necessária.</p>
+          <p>{{ status() === 'OPEN' ? 'Acompanhe onde as ocorrências em aberto exigem atenção.' : 'Acompanhe quanto tempo as ocorrências levam para ser resolvidas.' }}</p>
         </div>
         <div class="status-filter">
           <span class="filter-label">Mostrar ocorrências</span>
@@ -30,9 +45,19 @@ type Status = 'OPEN' | 'RESOLVED';
             <mat-button-toggle value="OPEN">Em aberto</mat-button-toggle>
             <mat-button-toggle value="RESOLVED">Resolvidas</mat-button-toggle>
           </mat-button-toggle-group>
-          <small>O filtro atualiza os indicadores, os gráficos e a lista.</small>
+          <small>Cada visão mostra indicadores e gráficos próprios do seu status.</small>
         </div>
       </header>
+
+      <section class="period-toolbar" aria-label="Período da análise">
+        <div><span class="section-kicker">Período</span><strong>Filtrar indicadores, gráficos e registros</strong></div>
+        <mat-button-toggle-group [value]="periodDays()" (change)="changePeriod($event.value)" aria-label="Selecionar período da análise">
+          <mat-button-toggle [value]="0">Todo o período</mat-button-toggle>
+          <mat-button-toggle [value]="7">7 dias</mat-button-toggle>
+          <mat-button-toggle [value]="30">30 dias</mat-button-toggle>
+          <mat-button-toggle [value]="90">90 dias</mat-button-toggle>
+        </mat-button-toggle-group>
+      </section>
 
       @if (loading()) {
         <div class="loading" role="status"><mat-spinner diameter="44" /><span>Atualizando indicadores…</span></div>
@@ -47,35 +72,53 @@ type Status = 'OPEN' | 'RESOLVED';
           <section class="overview-section" aria-label="Resumo das ocorrências">
             <div class="section-heading">
               <div><span class="section-kicker">Visão rápida</span><h2>{{ status() === 'OPEN' ? 'Ocorrências em aberto' : 'Ocorrências resolvidas' }}</h2></div>
-              <p>Dados do status selecionado, considerando todos os registros.</p>
+              <p>{{ status() === 'OPEN' ? 'Distribuição das ocorrências ainda abertas' : 'Tempo entre o registro e a resolução das ocorrências resolvidas' }} — {{ periodLabel() }}.</p>
             </div>
             <div class="metrics">
               <mat-card class="metric-card metric-primary">
-                <mat-icon>fact_check</mat-icon><span>Total de ocorrências</span>
-                <strong>{{ totalOccurrences() }}</strong><small>no status selecionado</small>
+                <mat-icon>fact_check</mat-icon><span>{{ status() === 'OPEN' ? 'Em aberto' : 'Resolvidas' }}</span>
+                <strong>{{ totalOccurrences() }}</strong><small>ocorrências no status selecionado</small>
               </mat-card>
-              <mat-card class="metric-card">
-                <mat-icon>bolt</mat-icon><span>Situação mais frequente</span>
-                <strong class="metric-name">{{ topSituation()?.label ?? 'Sem registros' }}</strong>
-                <small>{{ topSituation()?.total ?? 0 }} ocorrências</small>
-              </mat-card>
-              <mat-card class="metric-card">
-                <mat-icon>place</mat-icon><span>Local com mais registros</span>
-                <strong class="metric-name">{{ topLocation()?.label ?? 'Sem registros' }}</strong>
-                <small>{{ topLocation()?.total ?? 0 }} ocorrências</small>
-              </mat-card>
-              <mat-card class="metric-card">
-                <mat-icon>schedule</mat-icon><span>Horário mais frequente</span>
-                <strong>{{ peakHour()?.label ?? '—' }}</strong>
-                <small>{{ peakHour()?.total ?? 0 }} ocorrências</small>
-              </mat-card>
+              @if (status() === 'OPEN') {
+                <mat-card class="metric-card">
+                  <mat-icon>bolt</mat-icon><span>Situação mais frequente</span>
+                  <strong class="metric-name">{{ topSituation()?.label ?? 'Sem registros' }}</strong>
+                  <small>{{ topSituation()?.total ?? 0 }} ocorrências</small>
+                </mat-card>
+                <mat-card class="metric-card">
+                  <mat-icon>place</mat-icon><span>Local com mais registros</span>
+                  <strong class="metric-name">{{ topLocation()?.label ?? 'Sem registros' }}</strong>
+                  <small>{{ topLocation()?.total ?? 0 }} ocorrências</small>
+                </mat-card>
+                <mat-card class="metric-card">
+                  <mat-icon>schedule</mat-icon><span>Horário mais frequente de registro</span>
+                  <strong>{{ peakHour()?.label ?? '—' }}</strong>
+                  <small>{{ peakHour()?.total ?? 0 }} ocorrências</small>
+                </mat-card>
+              } @else {
+                <mat-card class="metric-card">
+                  <mat-icon>schedule</mat-icon><span>Tempo médio de resolução</span>
+                  <strong>{{ formatDuration(dashboard.resolutionStats?.averageSeconds) }}</strong>
+                  <small>do registro à resolução</small>
+                </mat-card>
+                <mat-card class="metric-card">
+                  <mat-icon>timer</mat-icon><span>Tempo mediano de resolução</span>
+                  <strong>{{ formatDuration(dashboard.resolutionStats?.medianSeconds) }}</strong>
+                  <small>metade foi resolvida até esse tempo</small>
+                </mat-card>
+                <mat-card class="metric-card">
+                  <mat-icon>event_available</mat-icon><span>Resolvidas em até 24 horas</span>
+                  <strong>{{ withinDayPercentage() }}</strong>
+                  <small>{{ dashboard.resolutionStats?.withinDay ?? 0 }} de {{ dashboard.resolutionStats?.total ?? 0 }} ocorrências</small>
+                </mat-card>
+              }
             </div>
           </section>
 
           <section class="analysis-section" aria-label="Gráficos analíticos">
             <div class="section-heading">
-              <div><span class="section-kicker">Análise visual</span><h2>Explore os padrões</h2></div>
-              <p>A aba de efetividade da resolução considera sempre os registros resolvidos.</p>
+              <div><span class="section-kicker">Análise visual</span><h2>{{ status() === 'OPEN' ? 'Onde e quando são registradas' : 'Como evolui a resolução' }}</h2></div>
+              <p>{{ status() === 'OPEN' ? 'Distribuição das ocorrências em aberto.' : 'Faixas e evolução do tempo médio de resolução.' }} Período: {{ periodLabel() }}.</p>
             </div>
             @if (embedToken()) {
               <mat-card class="metabase-card">
@@ -87,7 +130,7 @@ type Status = 'OPEN' | 'RESOLVED';
               <mat-card class="notice-card" role="alert">
                 <mat-icon>insights</mat-icon>
                 <div><h3>{{ embedError() ? 'Gráficos indisponíveis' : 'Metabase não configurado' }}</h3>
-                  <p>{{ embedError() || 'Configure o dashboard e o segredo de incorporação do Metabase para visualizar os gráficos.' }}</p>
+                  <p>{{ embedError() || (status() === 'RESOLVED' ? 'Configure o painel de resoluções do Metabase para visualizar os gráficos.' : 'Configure o dashboard e o segredo de incorporação do Metabase para visualizar os gráficos.') }}</p>
                 </div>
                 @if (embedError()) { <button mat-stroked-button (click)="refreshEmbedToken()">Tentar novamente</button> }
               </mat-card>
@@ -96,10 +139,14 @@ type Status = 'OPEN' | 'RESOLVED';
 
           <mat-card class="table-card" aria-label="Ocorrências recentes">
             <div class="card-heading">
-              <div><span class="section-kicker">Registros</span><h2>Ocorrências recentes</h2></div>
-              <span class="table-count">Mostrando {{ dashboard.recentOccurrences.length }} registros (máximo de 20)</span>
+              <div><span class="section-kicker">Registros</span><h2>{{ status() === 'OPEN' ? 'Ocorrências recentes' : 'Resoluções recentes' }}</h2></div>
+              <span class="table-count">Mostrando {{ recentStart() }}–{{ recentEnd() }} de {{ dashboard.recentTotal }} registros</span>
             </div>
-            @if (dashboard.recentOccurrences.length === 0) {
+            @if (recentLoading()) {
+              <div class="recent-loading" role="status"><mat-spinner diameter="28" /><span>Carregando registros…</span></div>
+            } @else if (recentError()) {
+              <div class="recent-error" role="alert"><span>{{ recentError() }}</span><button mat-stroked-button (click)="loadRecentPage()">Tentar novamente</button></div>
+            } @else if (dashboard.recentOccurrences.length === 0) {
               <div class="empty"><mat-icon>check_circle</mat-icon><p>Não há ocorrências {{ status() === 'OPEN' ? 'em aberto' : 'resolvidas' }}.</p></div>
             } @else {
               <div class="table-scroll">
@@ -109,10 +156,14 @@ type Status = 'OPEN' | 'RESOLVED';
                   <ng-container matColumnDef="reportedAt"><th mat-header-cell *matHeaderCellDef>Registro</th><td mat-cell *matCellDef="let row">{{ formatDate(row.reportedAt) }}<span class="cell-secondary">{{ shiftLabel(row.shift) }}</span></td></ng-container>
                   <ng-container matColumnDef="interactions"><th mat-header-cell *matHeaderCellDef>Interações</th><td mat-cell *matCellDef="let row"><span class="interaction-positive">{{ row.confirmations }} confirmações</span><span class="cell-secondary">{{ row.denials }} negativas</span></td></ng-container>
                   <ng-container matColumnDef="resolvedAt"><th mat-header-cell *matHeaderCellDef>Resolução</th><td mat-cell *matCellDef="let row">{{ formatDate(row.resolvedAt) }}</td></ng-container>
+                  <ng-container matColumnDef="resolutionSeconds"><th mat-header-cell *matHeaderCellDef>Tempo para resolver</th><td mat-cell *matCellDef="let row">{{ formatDuration(row.resolutionSeconds) }}</td></ng-container>
                   <tr mat-header-row *matHeaderRowDef="displayedColumns()"></tr>
                   <tr mat-row *matRowDef="let row; columns: displayedColumns()"></tr>
                 </table>
               </div>
+            }
+            @if (dashboard.recentTotal > pageSize) {
+              <mat-paginator [length]="dashboard.recentTotal" [pageIndex]="page()" [pageSize]="pageSize" [hidePageSize]="true" [showFirstLastButtons]="true" (page)="changePage($event)" aria-label="Navegar entre páginas de ocorrências" />
             }
           </mat-card>
         }
@@ -121,6 +172,9 @@ type Status = 'OPEN' | 'RESOLVED';
   `,
   styles: [`
     .dashboard-page { display: grid; gap: 28px; padding-bottom: 48px; }
+    .period-toolbar { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 17px 22px; border: 1px solid #dce9df; border-radius: 16px; background: #f5faf6; }
+    .period-toolbar strong { display: block; margin-top: 4px; color: #163d26; font-size: .9rem; }
+    .period-toolbar mat-button-toggle-group { flex: 0 0 auto; border-radius: 9px; }
     .dashboard-hero { display: flex; align-items: center; justify-content: space-between; gap: 28px; padding: 30px 34px; border-radius: 20px; background: linear-gradient(120deg, #0d4827, #176b3a 65%, #2b8050); color: #fff; box-shadow: 0 12px 30px rgba(13, 72, 39, .16); }
     .hero-copy { max-width: 640px; }
     .eyebrow, .section-kicker { display: block; font-size: .72rem; font-weight: 800; letter-spacing: .12em; text-transform: uppercase; }
@@ -156,6 +210,9 @@ type Status = 'OPEN' | 'RESOLVED';
     .table-card { overflow: hidden; border: 1px solid #e1eae3; border-radius: 16px; }
     .card-heading { display: flex; align-items: end; justify-content: space-between; gap: 16px; padding: 21px 24px; border-bottom: 1px solid var(--border); }
     .table-count { color: #607267; font-size: .83rem; }
+    .recent-loading, .recent-error { min-height: 130px; display: flex; align-items: center; justify-content: center; gap: 14px; color: #526558; }
+    .recent-error { flex-wrap: wrap; padding: 20px; }
+    mat-paginator { border-top: 1px solid var(--border); }
     .table-scroll { overflow-x: auto; }
     table { width: 100%; min-width: 750px; }
     td.mat-mdc-cell, th.mat-mdc-header-cell { padding: 14px 18px; }
@@ -167,7 +224,7 @@ type Status = 'OPEN' | 'RESOLVED';
     .empty p { margin: 0; }
     .empty mat-icon { color: var(--brand); }
     @media (max-width: 1080px) { .metrics { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
-    @media (max-width: 760px) { .dashboard-hero, .section-heading { align-items: stretch; flex-direction: column; } .dashboard-hero { padding: 24px; } .status-filter { width: 100%; } .section-heading p { text-align: left; } .card-heading { align-items: flex-start; flex-direction: column; } }
+    @media (max-width: 760px) { .dashboard-hero, .section-heading, .period-toolbar { align-items: stretch; flex-direction: column; } .dashboard-hero { padding: 24px; } .status-filter { width: 100%; } .period-toolbar mat-button-toggle-group { display: flex; flex-wrap: wrap; } .section-heading p { text-align: left; } .card-heading { align-items: flex-start; flex-direction: column; } }
     @media (max-width: 520px) { .metrics { grid-template-columns: 1fr; } .metric-card { min-height: 130px; } .status-filter mat-button-toggle-group { display: flex; } .status-filter mat-button-toggle { flex: 1; } }
   `],
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -178,7 +235,15 @@ export class DashboardComponent {
   private readonly api = inject(ApiService);
   private readonly destroyRef = inject(DestroyRef);
   private refresh?: Subscription;
+  private loadSequence = 0;
+  private recentSequence = 0;
+  readonly pageSize = 20;
+  readonly page = signal(0);
+  readonly recentLoading = signal(false);
+  readonly recentError = signal<string | null>(null);
   readonly status = signal<Status>('OPEN');
+  readonly periodDays = signal(0);
+  readonly periodLabel = computed(() => this.periodDays() === 0 ? 'todo o histórico' : `últimos ${this.periodDays()} dias`);
   readonly loading = signal(true);
   readonly loadError = signal<string | null>(null);
   readonly embedError = signal<string | null>(null);
@@ -190,6 +255,12 @@ export class DashboardComponent {
   readonly topSituation = computed(() => this.topMetric(this.data()?.bySituation));
   readonly topLocation = computed(() => this.topMetric(this.data()?.byLocation));
   readonly peakHour = computed(() => this.topMetric(this.data()?.byHour));
+  readonly recentStart = computed(() => this.data()?.recentTotal ? this.page() * this.pageSize + 1 : 0);
+  readonly recentEnd = computed(() => Math.min((this.page() + 1) * this.pageSize, this.data()?.recentTotal ?? 0));
+  readonly withinDayPercentage = computed(() => {
+    const stats = this.data()?.resolutionStats;
+    return stats?.total ? `${Math.round(100 * stats.withinDay / stats.total)}%` : '—';
+  });
 
   constructor() {
     this.load();
@@ -199,15 +270,59 @@ export class DashboardComponent {
   changeStatus(status: Status): void {
     if (status === this.status()) return;
     this.status.set(status);
+    this.page.set(0);
     this.embedToken.set(null);
     this.displayedColumns.set(status === 'RESOLVED'
-      ? ['situation', 'location', 'reportedAt', 'interactions', 'resolvedAt']
+      ? ['situation', 'location', 'reportedAt', 'resolvedAt', 'resolutionSeconds', 'interactions']
       : ['situation', 'location', 'reportedAt', 'interactions']);
     this.load();
   }
 
+  changePeriod(days: number): void {
+    if (![0, 7, 30, 90].includes(days) || days === this.periodDays()) return;
+    this.periodDays.set(days);
+    this.page.set(0);
+    this.embedToken.set(null);
+    this.load();
+  }
+
+  changePage(event: PageEvent): void {
+    if (event.pageIndex === this.page()) return;
+    this.page.set(event.pageIndex);
+    this.loadRecentPage();
+  }
+
+  loadRecentPage(): void {
+    const sequence = ++this.recentSequence;
+    const selectedStatus = this.status();
+    const selectedDays = this.periodDays();
+    this.recentLoading.set(true);
+    this.recentError.set(null);
+    this.http.get<RecentPage>(this.api.url(`analytics/recent?status=${selectedStatus}&days=${selectedDays}&page=${this.page()}&size=${this.pageSize}`))
+      .pipe(finalize(() => {
+        if (sequence === this.recentSequence) this.recentLoading.set(false);
+      })).subscribe({
+        next: result => {
+          if (sequence !== this.recentSequence || this.status() !== selectedStatus || this.periodDays() !== selectedDays) return;
+          this.data.update(current => current ? { ...current, recentOccurrences: result.content, recentTotal: result.totalElements } : current);
+        },
+        error: () => {
+          if (sequence === this.recentSequence) this.recentError.set('Não foi possível carregar esta página.');
+        }
+      });
+  }
+
   formatDate(value?: string): string {
     return value ? new Intl.DateTimeFormat('pt-BR', { dateStyle: 'short', timeStyle: 'short' }).format(new Date(value)) : '—';
+  }
+
+  formatDuration(seconds?: number): string {
+    if (seconds == null) return '—';
+    const minutes = Math.round(seconds / 60);
+    if (minutes < 60) return `${minutes} min`;
+    const hours = Math.floor(minutes / 60);
+    if (hours < 24) return `${hours} h ${minutes % 60} min`;
+    return `${Math.floor(hours / 24)} d ${hours % 24} h`;
   }
 
   shiftLabel(value: string): string {
@@ -215,14 +330,24 @@ export class DashboardComponent {
   }
 
   load(): void {
+    const sequence = ++this.loadSequence;
+    ++this.recentSequence;
+    this.recentLoading.set(false);
+    this.recentError.set(null);
+    const selectedStatus = this.status();
+    const selectedDays = this.periodDays();
     this.loading.set(true);
     this.loadError.set(null);
-    const dataRequest = this.http.get<DashboardData>(this.api.url(`analytics/dashboard?status=${this.status()}&limit=20`));
+    const dataRequest = this.http.get<DashboardData>(this.api.url(`analytics/dashboard?status=${selectedStatus}&limit=${this.pageSize}&days=${selectedDays}`));
     const configRequest = this.http.get<MetabaseConfig>(this.api.url('analytics/metabase/config'));
-    forkJoin({ data: dataRequest, config: configRequest }).pipe(finalize(() => this.loading.set(false))).subscribe({
+    forkJoin({ data: dataRequest, config: configRequest }).pipe(finalize(() => {
+      if (sequence === this.loadSequence) this.loading.set(false);
+    })).subscribe({
       next: result => {
+        if (sequence !== this.loadSequence) return;
         this.data.set(result.data);
-        const canEmbed = Boolean(result.config.enabled && result.config.url && result.config.dashboardId
+        const dashboardId = selectedStatus === 'RESOLVED' ? result.config.resolvedDashboardId : result.config.dashboardId;
+        const canEmbed = Boolean(result.config.enabled && result.config.url && dashboardId
           && this.isMetabaseUrl(result.config.url));
         this.metabaseConfigured.set(canEmbed);
         if (canEmbed && result.config.url) {
@@ -231,7 +356,9 @@ export class DashboardComponent {
           this.embedToken.set(null);
         }
       },
-      error: () => this.loadError.set('Verifique a conexão com a API e tente novamente.')
+      error: () => {
+        if (sequence === this.loadSequence) this.loadError.set('Verifique a conexão com a API e tente novamente.');
+      }
     });
   }
 
@@ -258,12 +385,13 @@ export class DashboardComponent {
   refreshEmbedToken(): void {
     this.embedError.set(null);
     const selectedStatus = this.status();
-    this.http.post<MetabaseToken>(this.api.url(`analytics/metabase/token?status=${selectedStatus}`), {}).subscribe({
+    const selectedDays = this.periodDays();
+    this.http.post<MetabaseToken>(this.api.url(`analytics/metabase/token?status=${selectedStatus}&days=${selectedDays}`), {}).subscribe({
       next: result => {
-        if (this.status() === selectedStatus) this.embedToken.set(result.jwt);
+        if (this.status() === selectedStatus && this.periodDays() === selectedDays) this.embedToken.set(result.jwt);
       },
       error: () => {
-        if (this.status() === selectedStatus) {
+        if (this.status() === selectedStatus && this.periodDays() === selectedDays) {
           this.embedToken.set(null);
           this.embedError.set('Não foi possível carregar os gráficos. Tente novamente.');
         }

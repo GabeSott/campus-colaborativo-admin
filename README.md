@@ -15,7 +15,7 @@ O aplicativo móvel completo de registro de ocorrências ainda não faz parte do
 - estrutura de ocorrências e interações para integração com o app móvel;
 - endpoint autenticado para registrar ocorrências;
 - views PostgreSQL e consultas REST para análise;
-- dashboard Metabase incorporado com tokens assinados pelo backend;
+- dashboards Metabase incorporados com tokens assinados pelo backend;
 - Swagger/OpenAPI, migrations Flyway e tratamento padronizado de erros;
 - auditoria administrativa imutável e consultável pela interface;
 - interface Angular responsiva com Material, formulários reativos e lazy loading.
@@ -122,8 +122,9 @@ Prefixo: `/api/v1`.
 | `GET /audit-logs` | Consultar trilha de auditoria imutável |
 | `GET /analytics/dashboard?status=OPEN` | Dados analíticos de ocorrências abertas |
 | `GET /analytics/dashboard?status=RESOLVED` | Dados analíticos de ocorrências resolvidas |
+| `GET /analytics/recent?status=RESOLVED&page=0&size=20&days=30` | Página de registros recentes no status e período escolhidos |
 | `GET /analytics/metabase/config` | Configuração de incorporação do Metabase |
-| `POST /analytics/metabase/token` | Token de curta duração para o dashboard Metabase |
+| `POST /analytics/metabase/token` | Token de curta duração para o dashboard do status solicitado |
 | `POST /occurrences` | Registrar nova ocorrência autenticada |
 
 Exceto login, todas as rotas exigem `Authorization: Bearer <token>` e `ROLE_ADMIN`. Listagens aceitam `page` e `size`; o tamanho máximo é 100.
@@ -141,9 +142,12 @@ Essa tela serve para validar navegação, catálogo de situações e locais, e o
 
 ## Metabase
 
-O Angular incorpora um dashboard Metabase alimentado pelas views `vw_analytics_occurrences`, `vw_analytics_occurrences_by_situation`, `vw_analytics_occurrences_by_location` e `vw_analytics_occurrences_by_hour`.
+O Angular incorpora dois dashboards Metabase, um para ocorrências em aberto e outro para resolvidas. As consultas usam as views `vw_analytics_occurrences`, `vw_analytics_occurrences_by_situation`, `vw_analytics_occurrences_by_location` e `vw_analytics_occurrences_by_hour`.
 
-Defina `METABASE_URL`, `METABASE_DASHBOARD_ID` e `METABASE_EMBEDDING_SECRET` para incorporar o relatório. Use guest embedding assinado, sem links públicos. Consulte [docs/METABASE.md](docs/METABASE.md).
+O seletor de período oferece todo o histórico ou os últimos 7, 30 e 90 dias. Ele filtra indicadores, gráficos e registros; a visão de resolvidas inclui a evolução semanal do tempo médio de resolução.
+As listas de ocorrências e resoluções recentes são paginadas no servidor, com 20 registros por página.
+
+Defina `METABASE_URL`, `METABASE_DASHBOARD_ID`, `METABASE_RESOLVED_DASHBOARD_ID` e `METABASE_EMBEDDING_SECRET` para incorporar os painéis de ocorrências em aberto e resolvidas. Use guest embedding assinado, sem links públicos. Consulte [docs/METABASE.md](docs/METABASE.md).
 
 ## Segurança
 
