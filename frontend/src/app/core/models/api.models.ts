@@ -75,13 +75,21 @@ export interface ResolutionStats {
   withinDay: number;
   total: number;
 }
+export interface ResolutionAverage { label: string; averageSeconds: number; total: number; }
+export interface WeeklyResolution { week: string; averageSeconds: number; total: number; }
 export interface DashboardData {
   recentOccurrences: OccurrenceRow[];
   recentTotal: number;
   bySituation: Metric[];
   byLocation: Metric[];
   byHour: Metric[];
+  byDepartment: Metric[];
+  byShift: Metric[];
   resolutionStats?: ResolutionStats;
+  resolutionBuckets: Metric[];
+  resolutionBySituation: ResolutionAverage[];
+  resolutionByLocation: ResolutionAverage[];
+  resolutionByWeek: WeeklyResolution[];
 }
 export interface RecentPage {
   content: OccurrenceRow[];

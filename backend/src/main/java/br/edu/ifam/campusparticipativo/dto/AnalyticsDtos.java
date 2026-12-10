@@ -13,6 +13,8 @@ public final class AnalyticsDtos {
             int totalInteractions, Long resolutionSeconds) {}
 
     public record Metric(String label, long total) {}
+    public record ResolutionAverage(String label, long averageSeconds, long total) {}
+    public record WeeklyResolution(String week, long averageSeconds, long total) {}
     public record ResolutionStats(Long averageSeconds, Long medianSeconds, long withinDay, long total) {}
     public record RecentPage(List<Occurrence> content, long totalElements, int page, int size) {}
 
@@ -22,7 +24,13 @@ public final class AnalyticsDtos {
             List<Metric> bySituation,
             List<Metric> byLocation,
             List<Metric> byHour,
-            ResolutionStats resolutionStats) {}
+            List<Metric> byDepartment,
+            List<Metric> byShift,
+            ResolutionStats resolutionStats,
+            List<Metric> resolutionBuckets,
+            List<ResolutionAverage> resolutionBySituation,
+            List<ResolutionAverage> resolutionByLocation,
+            List<WeeklyResolution> resolutionByWeek) {}
 
     public record MetabaseConfig(boolean enabled, String url, Integer dashboardId, Integer resolvedDashboardId) {}
     public record MetabaseToken(String jwt) {}

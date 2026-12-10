@@ -142,7 +142,8 @@ Essa tela serve para validar navegação, catálogo de situações e locais, e o
 
 ## Metabase
 
-O Angular incorpora dois dashboards Metabase, um para ocorrências em aberto e outro para resolvidas. As consultas usam as views `vw_analytics_occurrences`, `vw_analytics_occurrences_by_situation`, `vw_analytics_occurrences_by_location` e `vw_analytics_occurrences_by_hour`.
+O Angular incorpora dois dashboards Metabase, um para ocorrências em aberto e outro para resolvidas. As consultas dos gráficos e das tabelas de dados partem da view `vw_analytics_occurrences`.
+As regras de apresentação, acessibilidade e contexto dos indicadores estão em [docs/DASHBOARD_DESIGN.md](docs/DASHBOARD_DESIGN.md).
 
 O seletor de período oferece todo o histórico ou os últimos 7, 30 e 90 dias. Ele filtra indicadores, gráficos e registros; a visão de resolvidas inclui a evolução semanal do tempo médio de resolução.
 As listas de ocorrências e resoluções recentes são paginadas no servidor, com 20 registros por página.
