@@ -30,7 +30,7 @@
                   "minify": true,
                   "inlineCritical": false
                 },
-                "fonts": true
+                "fonts": false
               },
               "budgets": [
                 { "type": "initial", "maximumWarning": "750kB", "maximumError": "1MB" },

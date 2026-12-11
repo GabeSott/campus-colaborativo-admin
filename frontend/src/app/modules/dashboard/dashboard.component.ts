@@ -130,9 +130,16 @@ function portuguesePaginator(): MatPaginatorIntl {
             @if (totalOccurrences() === 0) {
               <mat-card class="notice-card" role="status"><mat-icon>inbox</mat-icon><div><h3>Sem dados no período</h3><p>Escolha outro período ou status para visualizar os gráficos.</p></div></mat-card>
             } @else if (embedToken()) {
-              <mat-card class="metabase-card">
+              <div class="metabase-card" #chartPanel>
+                <div class="visual-panel-heading">
+                  <div><strong>Gráficos {{ status() === 'OPEN' ? 'de ocorrências em aberto' : 'de resoluções' }}</strong><span>Período: {{ periodLabel() }}</span></div>
+                  <button mat-stroked-button type="button" (click)="toggleFullscreen(chartPanel)" [attr.aria-label]="fullscreenElement() === chartPanel ? 'Sair da tela cheia dos gráficos' : 'Ver gráficos em tela cheia'">
+                    <mat-icon>{{ fullscreenElement() === chartPanel ? 'fullscreen_exit' : 'fullscreen' }}</mat-icon>
+                    {{ fullscreenElement() === chartPanel ? 'Sair da tela cheia' : 'Tela cheia' }}
+                  </button>
+                </div>
                 <metabase-dashboard [attr.token]="embedToken()" with-title="false" with-downloads="false" />
-              </mat-card>
+              </div>
             } @else if (metabaseConfigured() && !embedError()) {
               <mat-card class="notice-card" role="status"><mat-spinner diameter="28" /><p>Carregando gráficos…</p></mat-card>
             } @else {
@@ -144,24 +151,25 @@ function portuguesePaginator(): MatPaginatorIntl {
                 @if (embedError()) { <button mat-stroked-button (click)="refreshEmbedToken()">Tentar novamente</button> }
               </mat-card>
             }
+            @if (fullscreenError()) { <p class="fullscreen-error" role="alert">{{ fullscreenError() }}</p> }
             <p class="source-note">Fonte: ocorrências registradas no Campus Participativo. {{ status() === 'OPEN' ? 'Contagens de registros em aberto.' : 'Tempos calculados do registro à resolução; médias em horas.' }}</p>
             @if (status() === 'OPEN' && totalOccurrences() > 0) {
               <details class="data-details">
                 <summary>Ver dados das distribuições em tabelas</summary>
                 <div class="data-tables">
-                  <div><h3>Ocorrências por situação</h3><table><thead><tr><th scope="col">Situação</th><th scope="col">Ocorrências</th></tr></thead><tbody>
+                  <div class="distribution-card" #situationTable><div class="distribution-card-heading"><h3>Ocorrências por situação</h3><button mat-icon-button type="button" (click)="toggleFullscreen(situationTable)" [attr.aria-label]="fullscreenElement() === situationTable ? 'Sair da tela cheia da tabela de situações' : 'Ver tabela de situações em tela cheia'"><mat-icon>{{ fullscreenElement() === situationTable ? 'fullscreen_exit' : 'fullscreen' }}</mat-icon></button></div><table><thead><tr><th scope="col">Situação</th><th scope="col">Ocorrências</th></tr></thead><tbody>
                     @for (item of dashboard.bySituation; track item.label) { <tr><td>{{ item.label }}</td><td>{{ item.total }}</td></tr> }
                   </tbody></table></div>
-                  <div><h3>Ocorrências por local</h3><table><thead><tr><th scope="col">Local</th><th scope="col">Ocorrências</th></tr></thead><tbody>
+                  <div class="distribution-card" #locationTable><div class="distribution-card-heading"><h3>Ocorrências por local</h3><button mat-icon-button type="button" (click)="toggleFullscreen(locationTable)" [attr.aria-label]="fullscreenElement() === locationTable ? 'Sair da tela cheia da tabela de locais' : 'Ver tabela de locais em tela cheia'"><mat-icon>{{ fullscreenElement() === locationTable ? 'fullscreen_exit' : 'fullscreen' }}</mat-icon></button></div><table><thead><tr><th scope="col">Local</th><th scope="col">Ocorrências</th></tr></thead><tbody>
                     @for (item of dashboard.byLocation; track item.label) { <tr><td>{{ item.label }}</td><td>{{ item.total }}</td></tr> }
                   </tbody></table></div>
-                  <div><h3>Registros por horário</h3><table><thead><tr><th scope="col">Hora</th><th scope="col">Ocorrências</th></tr></thead><tbody>
+                  <div class="distribution-card" #hourTable><div class="distribution-card-heading"><h3>Registros por horário</h3><button mat-icon-button type="button" (click)="toggleFullscreen(hourTable)" [attr.aria-label]="fullscreenElement() === hourTable ? 'Sair da tela cheia da tabela de horários' : 'Ver tabela de horários em tela cheia'"><mat-icon>{{ fullscreenElement() === hourTable ? 'fullscreen_exit' : 'fullscreen' }}</mat-icon></button></div><table><thead><tr><th scope="col">Hora</th><th scope="col">Ocorrências</th></tr></thead><tbody>
                     @for (item of sortedHours(); track item.label) { <tr><td>{{ formatHour(item.label) }}</td><td>{{ item.total }}</td></tr> }
                   </tbody></table></div>
-                  <div><h3>Ocorrências por departamento</h3><table><thead><tr><th scope="col">Departamento</th><th scope="col">Ocorrências</th></tr></thead><tbody>
+                  <div class="distribution-card" #departmentTable><div class="distribution-card-heading"><h3>Ocorrências por departamento</h3><button mat-icon-button type="button" (click)="toggleFullscreen(departmentTable)" [attr.aria-label]="fullscreenElement() === departmentTable ? 'Sair da tela cheia da tabela de departamentos' : 'Ver tabela de departamentos em tela cheia'"><mat-icon>{{ fullscreenElement() === departmentTable ? 'fullscreen_exit' : 'fullscreen' }}</mat-icon></button></div><table><thead><tr><th scope="col">Departamento</th><th scope="col">Ocorrências</th></tr></thead><tbody>
                     @for (item of dashboard.byDepartment; track item.label) { <tr><td>{{ item.label }}</td><td>{{ item.total }}</td></tr> }
                   </tbody></table></div>
-                  <div><h3>Ocorrências por turno</h3><table><thead><tr><th scope="col">Turno</th><th scope="col">Ocorrências</th></tr></thead><tbody>
+                  <div class="distribution-card" #shiftTable><div class="distribution-card-heading"><h3>Ocorrências por turno</h3><button mat-icon-button type="button" (click)="toggleFullscreen(shiftTable)" [attr.aria-label]="fullscreenElement() === shiftTable ? 'Sair da tela cheia da tabela de turnos' : 'Ver tabela de turnos em tela cheia'"><mat-icon>{{ fullscreenElement() === shiftTable ? 'fullscreen_exit' : 'fullscreen' }}</mat-icon></button></div><table><thead><tr><th scope="col">Turno</th><th scope="col">Ocorrências</th></tr></thead><tbody>
                     @for (item of dashboard.byShift; track item.label) { <tr><td>{{ item.label }}</td><td>{{ item.total }}</td></tr> }
                   </tbody></table></div>
                 </div>
@@ -170,16 +178,16 @@ function portuguesePaginator(): MatPaginatorIntl {
               <details class="data-details">
                 <summary>Ver dados de resolução em tabelas</summary>
                 <div class="data-tables">
-                  <div><h3>Faixas de duração</h3><table><thead><tr><th scope="col">Duração</th><th scope="col">Resolvidas</th></tr></thead><tbody>
+                  <div class="distribution-card" #durationTable><div class="distribution-card-heading"><h3>Faixas de duração</h3><button mat-icon-button type="button" (click)="toggleFullscreen(durationTable)" [attr.aria-label]="fullscreenElement() === durationTable ? 'Sair da tela cheia da tabela de duração' : 'Ver tabela de duração em tela cheia'"><mat-icon>{{ fullscreenElement() === durationTable ? 'fullscreen_exit' : 'fullscreen' }}</mat-icon></button></div><table><thead><tr><th scope="col">Duração</th><th scope="col">Resolvidas</th></tr></thead><tbody>
                     @for (item of dashboard.resolutionBuckets; track item.label) { <tr><td>{{ item.label }}</td><td>{{ item.total }}</td></tr> }
                   </tbody></table></div>
-                  <div><h3>Tempo médio por situação</h3><table><thead><tr><th scope="col">Situação</th><th scope="col">Média</th><th scope="col">Casos</th></tr></thead><tbody>
+                  <div class="distribution-card" #resolvedSituationTable><div class="distribution-card-heading"><h3>Tempo médio por situação</h3><button mat-icon-button type="button" (click)="toggleFullscreen(resolvedSituationTable)" [attr.aria-label]="fullscreenElement() === resolvedSituationTable ? 'Sair da tela cheia da tabela de tempo por situação' : 'Ver tabela de tempo por situação em tela cheia'"><mat-icon>{{ fullscreenElement() === resolvedSituationTable ? 'fullscreen_exit' : 'fullscreen' }}</mat-icon></button></div><table><thead><tr><th scope="col">Situação</th><th scope="col">Média</th><th scope="col">Casos</th></tr></thead><tbody>
                     @for (item of dashboard.resolutionBySituation; track item.label) { <tr><td>{{ item.label }}</td><td>{{ formatDuration(item.averageSeconds) }}</td><td>{{ item.total }}</td></tr> }
                   </tbody></table></div>
-                  <div><h3>Tempo médio por local</h3><table><thead><tr><th scope="col">Local</th><th scope="col">Média</th><th scope="col">Casos</th></tr></thead><tbody>
+                  <div class="distribution-card" #resolvedLocationTable><div class="distribution-card-heading"><h3>Tempo médio por local</h3><button mat-icon-button type="button" (click)="toggleFullscreen(resolvedLocationTable)" [attr.aria-label]="fullscreenElement() === resolvedLocationTable ? 'Sair da tela cheia da tabela de tempo por local' : 'Ver tabela de tempo por local em tela cheia'"><mat-icon>{{ fullscreenElement() === resolvedLocationTable ? 'fullscreen_exit' : 'fullscreen' }}</mat-icon></button></div><table><thead><tr><th scope="col">Local</th><th scope="col">Média</th><th scope="col">Casos</th></tr></thead><tbody>
                     @for (item of dashboard.resolutionByLocation; track item.label) { <tr><td>{{ item.label }}</td><td>{{ formatDuration(item.averageSeconds) }}</td><td>{{ item.total }}</td></tr> }
                   </tbody></table></div>
-                  <div><h3>Evolução semanal</h3><table><thead><tr><th scope="col">Semana de</th><th scope="col">Média</th><th scope="col">Resolvidas</th></tr></thead><tbody>
+                  <div class="distribution-card" #weeklyTable><div class="distribution-card-heading"><h3>Evolução semanal</h3><button mat-icon-button type="button" (click)="toggleFullscreen(weeklyTable)" [attr.aria-label]="fullscreenElement() === weeklyTable ? 'Sair da tela cheia da tabela semanal' : 'Ver tabela semanal em tela cheia'"><mat-icon>{{ fullscreenElement() === weeklyTable ? 'fullscreen_exit' : 'fullscreen' }}</mat-icon></button></div><table><thead><tr><th scope="col">Semana de</th><th scope="col">Média</th><th scope="col">Resolvidas</th></tr></thead><tbody>
                     @for (item of dashboard.resolutionByWeek; track item.week) { <tr><td>{{ formatWeek(item.week) }}</td><td>{{ formatDuration(item.averageSeconds) }}</td><td>{{ item.total }}</td></tr> }
                   </tbody></table></div>
                 </div>
@@ -249,16 +257,19 @@ function portuguesePaginator(): MatPaginatorIntl {
     .metric-card small { color: #405849; }
     .metric-primary { background: #eaf5ec; border-color: #cde4d2; }
     .metric-primary strong { font-size: 2.75rem; }
-    .metabase-card { overflow: hidden; border: 1px solid #e1eae3; border-radius: 16px; }
+    .metabase-card { overflow: hidden; border: 1px solid #e1eae3; border-radius: 16px; background: #fff; }
+    .visual-panel-heading { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 12px 18px; border-bottom: 1px solid #e1eae3; }
+    .visual-panel-heading > div { display: grid; gap: 2px; }
+    .visual-panel-heading strong { color: #193d2a; }
+    .visual-panel-heading span { color: #526558; font-size: .8rem; }
     metabase-dashboard { display: block; width: 100%; min-height: min(72vh, 820px); }
+    .metabase-card:fullscreen { display: flex; flex-direction: column; width: 100vw; height: 100dvh; border: 0; border-radius: 0; }
+    .metabase-card:fullscreen metabase-dashboard { flex: 1; min-height: 0; height: calc(100dvh - 66px); }
+    .fullscreen-error { margin: 12px 0; color: #a21d1d; }
     .source-note { margin: 10px 2px 0; color: #405849; font-size: .82rem; }
-    .data-details { margin-top: 16px; padding: 14px 18px; border: 1px solid #dce9df; border-radius: 14px; background: #fff; }
+    .data-details { margin-top: 16px; padding: 16px 18px; border: 1px solid #dce9df; border-radius: 14px; background: #f7faf8; }
     .data-details summary { color: #145a31; font-weight: 700; cursor: pointer; }
-    .data-tables { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 20px; margin-top: 16px; }
-    .data-tables h3 { margin: 0 0 8px; font-size: 1rem; }
-    .data-tables table { min-width: 0; }
-    .data-tables th, .data-tables td { padding: 7px 5px; border-bottom: 1px solid #e1eae3; text-align: left; overflow-wrap: anywhere; }
-    .data-tables th:last-child, .data-tables td:last-child { text-align: right; }
+    .data-tables { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; gap: 16px; margin-top: 18px; }
     .notice-card { display: flex; align-items: center; gap: 16px; padding: 24px; border: 1px solid #d5e4d8; border-radius: 16px; }
     .notice-card > mat-icon { color: var(--brand); font-size: 30px; width: 30px; height: 30px; }
     .notice-card > div { flex: 1; }
@@ -281,9 +292,10 @@ function portuguesePaginator(): MatPaginatorIntl {
     .empty { min-height: 160px; display: grid; place-content: center; justify-items: center; gap: 8px; color: #617067; }
     .empty p { margin: 0; }
     .empty mat-icon { color: var(--brand); }
-    @media (max-width: 1080px) { .metrics { grid-template-columns: repeat(2, minmax(0, 1fr)); } .data-tables { grid-template-columns: 1fr 1fr; } }
+    @media (max-width: 1080px) { .metrics { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
     @media (max-width: 760px) { .dashboard-hero, .section-heading { align-items: stretch; flex-direction: column; } .dashboard-hero { padding: 22px; } .update-info { justify-items: start; white-space: normal; } .section-heading p { text-align: left; } .card-heading { align-items: flex-start; flex-direction: column; } }
-    @media (max-width: 600px) { .filter-toolbar { padding: 16px; } .filter-group { width: 100%; } .filter-group mat-button-toggle-group { display: flex; flex-wrap: wrap; } .filter-group mat-button-toggle { flex: 1; } .data-tables { grid-template-columns: 1fr; } }
+    @media (max-width: 760px) { .data-tables { grid-template-columns: 1fr; } }
+    @media (max-width: 600px) { .filter-toolbar { padding: 16px; } .filter-group { width: 100%; } .filter-group mat-button-toggle-group { display: flex; flex-wrap: wrap; } .filter-group mat-button-toggle { flex: 1; } .visual-panel-heading { align-items: start; flex-direction: column; } }
     @media (max-width: 520px) { .metrics { grid-template-columns: 1fr; } .metric-card { min-height: 130px; } }
   `],
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -306,6 +318,8 @@ export class DashboardComponent {
   readonly loading = signal(true);
   readonly loadError = signal<string | null>(null);
   readonly embedError = signal<string | null>(null);
+  readonly fullscreenError = signal<string | null>(null);
+  readonly fullscreenElement = signal<Element | null>(null);
   readonly metabaseConfigured = signal(false);
   readonly data = signal<DashboardData | null>(null);
   readonly embedToken = signal<string | null>(null);
@@ -325,7 +339,22 @@ export class DashboardComponent {
 
   constructor() {
     this.load();
-    this.destroyRef.onDestroy(() => this.refresh?.unsubscribe());
+    const onFullscreenChange = () => this.fullscreenElement.set(document.fullscreenElement);
+    document.addEventListener('fullscreenchange', onFullscreenChange);
+    this.destroyRef.onDestroy(() => {
+      this.refresh?.unsubscribe();
+      document.removeEventListener('fullscreenchange', onFullscreenChange);
+    });
+  }
+
+  async toggleFullscreen(element: HTMLElement): Promise<void> {
+    this.fullscreenError.set(null);
+    try {
+      if (document.fullscreenElement === element) await document.exitFullscreen();
+      else await element.requestFullscreen();
+    } catch {
+      this.fullscreenError.set('Não foi possível abrir a tela cheia neste navegador.');
+    }
   }
 
   changeStatus(status: Status): void {
