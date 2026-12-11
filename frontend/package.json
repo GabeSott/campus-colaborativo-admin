@@ -5,6 +5,7 @@
   "scripts": {
     "start": "ng serve",
     "build": "ng build",
+    "check:contrast": "node scripts/check-contrast.mjs",
     "test": "ng test --watch=false",
     "sbom": "npm sbom --sbom-format=cyclonedx > bom.json"
   },

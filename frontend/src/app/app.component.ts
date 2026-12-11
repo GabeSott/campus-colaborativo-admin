@@ -27,7 +27,7 @@ function isStaleChunkError(error: unknown): boolean {
   styles: [`
     .load-error { min-height: 100vh; display: grid; place-content: center; gap: 1rem; padding: 2rem; text-align: center; font-family: sans-serif; }
     .load-error h1, .load-error p { margin: 0; }
-    .load-error button { justify-self: center; padding: .7rem 1.2rem; border: 0; border-radius: .5rem; background: #176b40; color: white; cursor: pointer; }
+    .load-error button { justify-self: center; min-height: 44px; padding: .7rem 1.2rem; border: 0; border-radius: .5rem; background: var(--brand); color: white; cursor: pointer; }
   `],
   changeDetection: ChangeDetectionStrategy.OnPush
 })
