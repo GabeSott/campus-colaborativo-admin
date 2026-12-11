@@ -44,13 +44,11 @@ type Status = 'OPEN' | 'RESOLVED';
         <div>
           <p class="eyebrow">App de ocorrências</p>
           <h1>Registrar e acompanhar pelo mesmo backend.</h1>
-          <p class="muted">
-            Esta tela consome os endpoints reais de situações, locais, dashboard analítico e criação de ocorrência.
-          </p>
+          <p class="muted">Registre uma ocorrência e acompanhe os registros por situação.</p>
         </div>
         <div class="status-toggle">
-          <button mat-stroked-button [class.active]="status() === 'OPEN'" (click)="changeStatus('OPEN')">Abertas</button>
-          <button mat-stroked-button [class.active]="status() === 'RESOLVED'" (click)="changeStatus('RESOLVED')">Resolvidas</button>
+          <button mat-stroked-button type="button" [class.active]="status() === 'OPEN'" [attr.aria-pressed]="status() === 'OPEN'" (click)="changeStatus('OPEN')">Abertas</button>
+          <button mat-stroked-button type="button" [class.active]="status() === 'RESOLVED'" [attr.aria-pressed]="status() === 'RESOLVED'" (click)="changeStatus('RESOLVED')">Resolvidas</button>
         </div>
       </header>
 
@@ -71,7 +69,7 @@ type Status = 'OPEN' | 'RESOLVED';
             <div class="panel-head">
               <div>
                 <h2>Nova ocorrência</h2>
-                <p class="muted">Envia um POST para <code>/api/v1/occurrences</code>.</p>
+                <p class="muted">Selecione a situação, o local e o turno para registrar.</p>
               </div>
             </div>
 
@@ -106,14 +104,14 @@ type Status = 'OPEN' | 'RESOLVED';
               </mat-form-field>
 
               <div class="form-actions">
-                <button mat-flat-button class="primary" type="submit" [disabled]="form.invalid || saving()">
+                <button mat-flat-button class="primary" type="submit" [disabled]="saving()">
                   {{ saving() ? 'Enviando…' : 'Registrar ocorrência' }}
                 </button>
               </div>
             </form>
 
             @if (lastCreated(); as created) {
-              <div class="success-box">
+              <div class="success-box" role="status">
                 <mat-icon>check_circle</mat-icon>
                 <div>
                   <strong>Última ocorrência enviada</strong>
@@ -183,14 +181,14 @@ type Status = 'OPEN' | 'RESOLVED';
     </div>
   `,
   styles: [`
-    .page { padding: 24px; background: linear-gradient(180deg, #eef7f0 0%, #f9fbf9 100%); min-height: 100%; }
+    .page { padding: 24px; background: var(--surface); min-height: 100%; }
     .hero { display: flex; justify-content: space-between; align-items: flex-end; gap: 20px; margin-bottom: 20px; }
-    .eyebrow { margin: 0 0 10px; text-transform: uppercase; letter-spacing: .14em; color: var(--brand); font-weight: 700; font-size: .78rem; }
+    .eyebrow { margin: 0 0 10px; text-transform: uppercase; letter-spacing: .08em; color: var(--brand); font-weight: 700; font-size: .82rem; }
     h1 { margin: 0 0 12px; font-size: clamp(2rem, 4vw, 3rem); line-height: 1.05; }
-    .muted { margin: 0; color: #5d6b61; max-width: 72ch; }
+    .muted { margin: 0; color: var(--text-muted); max-width: 72ch; }
     code { overflow-wrap: anywhere; }
     .status-toggle { display: flex; gap: 8px; flex-wrap: wrap; }
-    .status-toggle button.active { background: #dcefe3; color: var(--brand-dark); }
+    .status-toggle button.active { background: var(--brand-soft); color: var(--brand-dark); }
     .loading { min-height: 36vh; display: grid; place-content: center; }
     .metrics { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; margin-bottom: 20px; }
     .metrics mat-card { padding: 16px; }
@@ -203,12 +201,12 @@ type Status = 'OPEN' | 'RESOLVED';
     .form-grid { display: grid; gap: 12px; }
     .form-actions { display: flex; justify-content: flex-end; }
     .primary { background: var(--brand); color: white; }
-    .success-box { margin-top: 16px; padding: 12px; border-radius: 16px; background: #e8f5ec; display: flex; gap: 12px; align-items: center; }
+    .success-box { margin-top: 16px; padding: 12px; border-radius: 16px; background: var(--brand-soft); display: flex; gap: 12px; align-items: center; }
     .success-box mat-icon { color: var(--brand); }
-    .success-box p { margin: 4px 0 0; color: #4f5d55; }
+    .success-box p { margin: 4px 0 0; color: var(--text-muted); }
     .table-scroll { overflow-x: auto; }
     table { width: 100%; }
-    .empty { min-height: 170px; display: grid; place-content: center; justify-items: center; color: #617067; }
+    .empty { min-height: 170px; display: grid; place-content: center; justify-items: center; color: var(--text-muted); }
     .empty mat-icon { color: var(--brand); }
     @media (max-width: 980px) {
       .content-grid { grid-template-columns: 1fr; }

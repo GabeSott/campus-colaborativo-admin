@@ -59,7 +59,7 @@ import { CrudDefinition, CrudField, CrudResource, EntityRow } from './crud.model
               }
               <div class="form-actions">
                 <button mat-button type="button" (click)="cancel()">Cancelar</button>
-                <button mat-flat-button class="primary" type="submit" [disabled]="form.invalid || saving()">
+                <button mat-flat-button class="primary" type="submit" [disabled]="saving()">
                   {{ saving() ? 'Salvando…' : 'Salvar' }}
                 </button>
               </div>
@@ -84,7 +84,7 @@ import { CrudDefinition, CrudField, CrudResource, EntityRow } from './crud.model
         <div class="list-toolbar">
           <mat-form-field appearance="outline" subscriptSizing="dynamic">
             <mat-label>Buscar</mat-label><mat-icon matPrefix>search</mat-icon>
-            <input matInput [formControl]="search">
+            <input matInput [formControl]="search" [attr.aria-label]="'Buscar em ' + definition.title">
           </mat-form-field>
           <span class="muted">{{ total() }} registro(s)</span>
         </div>
@@ -107,13 +107,13 @@ import { CrudDefinition, CrudField, CrudResource, EntityRow } from './crud.model
                 <th mat-header-cell *matHeaderCellDef class="actions-cell">Ações</th>
                 <td mat-cell *matCellDef="let row" class="actions-cell">
                   @if (!isProtectedUser(row)) {
-                    <button mat-icon-button (click)="startEdit(row)" aria-label="Editar"><mat-icon>edit</mat-icon></button>
+                    <button mat-icon-button type="button" (click)="startEdit(row)" [attr.aria-label]="'Editar ' + rowLabel(row)"><mat-icon>edit</mat-icon></button>
                   }
                   @if (definition.resource === 'users' && !isProtectedUser(row)) {
-                    <button mat-icon-button (click)="resetMfa(row)" aria-label="Redefinir MFA"><mat-icon>key</mat-icon></button>
+                    <button mat-icon-button type="button" (click)="resetMfa(row)" [attr.aria-label]="'Redefinir MFA de ' + rowLabel(row)"><mat-icon>key</mat-icon></button>
                   }
                   @if (!isProtectedUser(row)) {
-                    <button mat-icon-button class="danger" (click)="remove(row)" aria-label="Excluir"><mat-icon>delete</mat-icon></button>
+                    <button mat-icon-button type="button" class="danger" (click)="remove(row)" [attr.aria-label]="'Excluir ' + rowLabel(row)"><mat-icon>delete</mat-icon></button>
                   }
                 </td>
               </ng-container>
@@ -129,7 +129,7 @@ import { CrudDefinition, CrudField, CrudResource, EntityRow } from './crud.model
   `,
   styles: [`
     .primary { background: var(--brand); color: white; }
-    .editor { margin-bottom: 20px; border: 1px solid #cfe0d4; }
+    .editor { margin-bottom: 20px; border: 1px solid var(--border); }
     .mfa-setup { margin-bottom: 20px; padding: 12px; border: 2px solid #b66a00; background: #fff8eb; }
     .mfa-setup code { display: block; padding: 12px; margin: 12px 0; font-size: 1.1rem; overflow-wrap: anywhere; background: white; }
     .form-grid { display: grid; grid-template-columns: repeat(2, minmax(220px, 1fr)); gap: 4px 16px; padding-top: 20px; }
@@ -139,10 +139,10 @@ import { CrudDefinition, CrudField, CrudResource, EntityRow } from './crud.model
     .list-toolbar mat-form-field { width: min(360px, 100%); }
     .table-scroll { overflow-x: auto; }
     table { width: 100%; }
-    th { font-weight: 700; color: #39483f; }
+    th { font-weight: 700; color: var(--text-muted); }
     .actions-cell { text-align: right; white-space: nowrap; }
-    .danger { color: #b3261e; }
-    .state { min-height: 240px; display: grid; place-content: center; justify-items: center; color: #66736b; }
+    .danger { color: var(--danger); }
+    .state { min-height: 240px; display: grid; place-content: center; justify-items: center; color: var(--text-muted); }
     .state > mat-icon { font-size: 42px; width: 42px; height: 42px; }
     @media (max-width: 720px) { .form-grid { grid-template-columns: 1fr; } .list-toolbar { align-items: flex-start; flex-direction: column; } }
   `],
@@ -245,6 +245,11 @@ export class CrudPageComponent {
     if (field.type === 'checkbox') return value ? 'Sim' : 'Não';
     if (field.key === 'role') return value === 'ROLE_ADMIN' ? 'Administrador' : String(value ?? '');
     return String(value ?? '—');
+  }
+
+  rowLabel(row: EntityRow): string {
+    const field = this.tableFields[0];
+    return field ? this.display(row, field) : this.definition.singular.toLowerCase();
   }
 
   changePage(event: PageEvent): void {

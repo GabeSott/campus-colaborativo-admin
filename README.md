@@ -147,6 +147,7 @@ Essa tela serve para validar navegação, catálogo de situações e locais, e o
 
 O Angular incorpora dois dashboards Metabase, um para ocorrências em aberto e outro para resolvidas. As consultas dos gráficos e das tabelas de dados partem da view `vw_analytics_occurrences`.
 As regras de apresentação, acessibilidade e contexto dos indicadores estão em [docs/DASHBOARD_DESIGN.md](docs/DASHBOARD_DESIGN.md).
+Os critérios de usabilidade, paleta, contraste e revisão por teclado estão em [docs/UX_UI_ACCESSIBILITY.md](docs/UX_UI_ACCESSIBILITY.md). Para verificar as cores, execute `cd frontend && npm run check:contrast`.
 
 O seletor de período oferece todo o histórico ou os últimos 7, 30 e 90 dias. Ele filtra indicadores, gráficos e registros; a visão de resolvidas inclui a evolução semanal do tempo médio de resolução.
 As listas de ocorrências e resoluções recentes são paginadas no servidor, com 20 registros por página.

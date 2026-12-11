@@ -77,8 +77,8 @@ if ($existingCards.Count -eq 1 -and $existingCards[0] -is [array]) {
     $existingCards = $existingCards[0]
 }
 $chartColors = @(
-    '#2563B8', '#0F766E', '#7C3AED', '#B45309', '#087E8B',
-    '#9D3B79', '#C2410C', '#247A4C', '#6D4CB0', '#285F9F'
+    '#356D82', '#5A5C91', '#7A5A82', '#8A5A3B', '#367463',
+    '#915B56', '#6C6A38', '#536B92', '#7A5964', '#4F7557'
 )
 $chartIndex = 0
 foreach ($spec in $cardSpecs) {
