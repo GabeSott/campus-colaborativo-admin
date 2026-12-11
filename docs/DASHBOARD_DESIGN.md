@@ -20,6 +20,8 @@ Estas regras orientam o painel administrativo do Campus Participativo. Público:
 - O Angular reúne os filtros no início, indica a data usada no recorte, mostra hora de atualização e fonte, e mantém tabela paginada como detalhamento.
 - Os indicadores resumem as decisões de cada status. Distribuições de abertas e resolvidas também podem ser lidas em tabelas, com quantidades e unidades explícitas.
 - O bootstrap do Metabase usa títulos sem sigla, linhas para a evolução do tempo médio, colunas para períodos e horários e barras horizontais para categorias com nomes longos. Rankings de categorias mostram os 10 principais no gráfico; a tabela correspondente preserva todas as categorias.
+- Cada gráfico recebe uma cor própria, com tons escuros sobre fundo claro. As tabelas usam cartões com cabeçalho, linhas alternadas e números alinhados para facilitar a comparação.
+- O painel de gráficos e cada tabela de distribuição podem ocupar a tela inteira. A saída usa o mesmo botão ou a tecla Esc; a rolagem fica dentro da visualização ampliada.
 - Os painéis incorporados dependem do Metabase para navegação por teclado e leitura dos gráficos. A conformidade completa deve ser conferida no navegador com o painel implantado e tecnologia assistiva.
 
 ## Fontes

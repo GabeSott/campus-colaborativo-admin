@@ -1,7 +1,7 @@
-param([string]$MetabaseUrl = 'http://localhost:3000')
+param([string]$MetabaseUrl = 'http://localhost:3000', [string]$EnvPath = '')
 
 $ErrorActionPreference = 'Stop'
-$envPath = Join-Path (Split-Path $PSScriptRoot -Parent) '.env'
+$envPath = if ($EnvPath) { $EnvPath } else { Join-Path (Split-Path $PSScriptRoot -Parent) '.env' }
 if (-not (Test-Path -LiteralPath $envPath)) { throw '.env is required' }
 $settings = @{}
 Get-Content -LiteralPath $envPath | ForEach-Object {
@@ -76,6 +76,11 @@ $existingCards = Invoke-Metabase 'Get' 'card'
 if ($existingCards.Count -eq 1 -and $existingCards[0] -is [array]) {
     $existingCards = $existingCards[0]
 }
+$chartColors = @(
+    '#2563B8', '#0F766E', '#7C3AED', '#B45309', '#087E8B',
+    '#9D3B79', '#C2410C', '#247A4C', '#6D4CB0', '#285F9F'
+)
+$chartIndex = 0
 foreach ($spec in $cardSpecs) {
     $displayName = $spec.name -replace '^CP \| ', ''
     $card = $null
@@ -101,9 +106,12 @@ foreach ($spec in $cardSpecs) {
     $query = $spec.sql.Replace($baseWhere, $periodWhere)
     if ($query -eq $spec.sql) { throw "Status filter missing from $($spec.name)" }
     $templateTags = @{ days = @{ id='89bc04f6-5e2e-45b1-b298-9210b347be5d'; name='days'; 'display-name'='Dias'; type='number' } }
+    $seriesSettings = @{}
+    $seriesSettings[$spec.y] = @{ color = $chartColors[$chartIndex] }
+    $chartIndex++
     $payload = @{
         name = $displayName; type = 'question'; display = $spec.display
-        visualization_settings = if ($spec.x) { @{ 'graph.dimensions' = @($spec.x); 'graph.metrics' = @($spec.y) } } else { @{} }
+        visualization_settings = if ($spec.x) { @{ 'graph.dimensions' = @($spec.x); 'graph.metrics' = @($spec.y); series_settings = $seriesSettings } } else { @{} }
         dataset_query = @{ database = $database.id; type = 'native'; native = @{ query = $query; 'template-tags' = $templateTags } }
     }
     if ($card) { $null = Invoke-Metabase 'Put' "card/$($card.id)" $payload; $spec.id = $card.id }

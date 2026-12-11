@@ -26,3 +26,19 @@ button, input { font: inherit; }
   .page { padding: 16px; }
   .page-header { align-items: flex-start; flex-direction: column; }
 }
+
+.dashboard-page .distribution-card { min-width: 0; max-height: 370px; overflow: auto; border: 1px solid #dce7df; border-radius: 14px; background: #fff; box-shadow: 0 5px 18px rgba(22, 61, 38, .06); }
+.dashboard-page .distribution-card-heading { position: sticky; z-index: 2; top: 0; display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 58px; padding: 8px 14px 8px 18px; border-bottom: 1px solid #dce7df; background: #f0f6f2; }
+.dashboard-page .distribution-card h3 { margin: 0; color: #173e29; font-size: .97rem; line-height: 1.3; }
+.dashboard-page .distribution-card table { width: 100%; min-width: 0; border-collapse: collapse; }
+.dashboard-page .distribution-card th, .dashboard-page .distribution-card td { padding: 11px 18px; border-bottom: 1px solid #e7eee9; text-align: left; overflow-wrap: anywhere; }
+.dashboard-page .distribution-card th { color: #526558; font-size: .72rem; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; background: #fff; }
+.dashboard-page .distribution-card tbody tr:nth-child(even) { background: #f8faf9; }
+.dashboard-page .distribution-card tbody tr:hover { background: #ecf6ef; }
+.dashboard-page .distribution-card tbody tr:last-child td { border-bottom: 0; }
+.dashboard-page .distribution-card td:not(:first-child), .dashboard-page .distribution-card th:not(:first-child) { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.dashboard-page .distribution-card td:last-child { color: #176b3a; font-weight: 800; }
+.dashboard-page .distribution-card:fullscreen { width: 100vw; height: 100dvh; max-height: none; border: 0; border-radius: 0; box-shadow: none; }
+.dashboard-page .distribution-card:fullscreen .distribution-card-heading { padding: 16px 32px; }
+.dashboard-page .distribution-card:fullscreen h3 { font-size: 1.25rem; }
+.dashboard-page .distribution-card:fullscreen table { max-width: 1180px; margin: 20px auto; font-size: 1.05rem; }
