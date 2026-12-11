@@ -21,15 +21,30 @@ public class AnalyticsService {
         Instant cutoff = cutoff(days);
         AnalyticsDtos.RecentPage recent = recent(status, cutoff, 0, limit);
         AnalyticsDtos.ResolutionStats resolutionStats = null;
+        List<AnalyticsDtos.Metric> resolutionBuckets = List.of();
+        List<AnalyticsDtos.ResolutionAverage> resolutionBySituation = List.of();
+        List<AnalyticsDtos.ResolutionAverage> resolutionByLocation = List.of();
+        List<AnalyticsDtos.WeeklyResolution> resolutionByWeek = List.of();
         if (status == OccurrenceStatus.RESOLVED) {
             var summary = repository.resolutionSummary(cutoff);
             resolutionStats = new AnalyticsDtos.ResolutionStats(summary.getAverageSeconds(), summary.getMedianSeconds(),
                     summary.getWithinDay(), summary.getTotal());
+            resolutionBuckets = metrics(repository.resolutionBuckets(cutoff));
+            resolutionBySituation = repository.resolutionBySituation(cutoff).stream()
+                    .map(row -> new AnalyticsDtos.ResolutionAverage(row.getLabel(), row.getAverageSeconds(), row.getTotal())).toList();
+            resolutionByLocation = repository.resolutionByLocation(cutoff).stream()
+                    .map(row -> new AnalyticsDtos.ResolutionAverage(row.getLabel(), row.getAverageSeconds(), row.getTotal())).toList();
+            resolutionByWeek = repository.resolutionByWeek(cutoff).stream()
+                    .map(row -> new AnalyticsDtos.WeeklyResolution(row.getWeek(), row.getAverageSeconds(), row.getTotal())).toList();
         }
         return new AnalyticsDtos.Dashboard(recent.content(), recent.totalElements(),
                 metrics(repository.countBySituation(status, cutoff)),
                 metrics(repository.countByLocation(status, cutoff)),
-                status == OccurrenceStatus.OPEN ? metrics(repository.countByHour(cutoff)) : List.of(), resolutionStats);
+                status == OccurrenceStatus.OPEN ? metrics(repository.countByHour(cutoff)) : List.of(),
+                status == OccurrenceStatus.OPEN ? metrics(repository.countByDepartment(cutoff)) : List.of(),
+                status == OccurrenceStatus.OPEN ? metrics(repository.countByShift(cutoff)) : List.of(),
+                resolutionStats,
+                resolutionBuckets, resolutionBySituation, resolutionByLocation, resolutionByWeek);
     }
 
     @Transactional(readOnly = true)

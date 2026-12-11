@@ -39,6 +39,18 @@ public interface OccurrenceRepository extends JpaRepository<Occurrence, UUID> {
         Long getTotal();
     }
 
+    interface ResolutionAverage {
+        String getLabel();
+        Long getAverageSeconds();
+        Long getTotal();
+    }
+
+    interface WeeklyResolution {
+        String getWeek();
+        Long getAverageSeconds();
+        Long getTotal();
+    }
+
     @Query(value = """
             SELECT occurrence_id AS id, situation_name AS situation, category, location_name AS location,
                    department_acronym AS department, shift, reported_at AS "reportedAt",
@@ -61,11 +73,11 @@ public interface OccurrenceRepository extends JpaRepository<Occurrence, UUID> {
     long countRecent(@Param("status") OccurrenceStatus status, @Param("cutoff") Instant cutoff);
 
     @Query(value = """
-            SELECT situation_name AS label, COUNT(*)::BIGINT AS total
+            SELECT situation_name || ' — ' || category AS label, COUNT(*)::BIGINT AS total
             FROM vw_analytics_occurrences
             WHERE status = :#{#status.name()}
               AND (CASE WHEN status = 'RESOLVED' THEN resolved_at ELSE reported_at END) >= :cutoff
-            GROUP BY situation_id, situation_name
+            GROUP BY situation_id, situation_name, category
             ORDER BY total DESC, label
             """, nativeQuery = true)
     List<GroupCount> countBySituation(@Param("status") OccurrenceStatus status, @Param("cutoff") Instant cutoff);
@@ -90,6 +102,25 @@ public interface OccurrenceRepository extends JpaRepository<Occurrence, UUID> {
     List<GroupCount> countByHour(@Param("cutoff") Instant cutoff);
 
     @Query(value = """
+            SELECT department_acronym AS label, COUNT(*)::BIGINT AS total
+            FROM vw_analytics_occurrences
+            WHERE status = 'OPEN' AND reported_at >= :cutoff
+            GROUP BY department_acronym
+            ORDER BY total DESC, label
+            """, nativeQuery = true)
+    List<GroupCount> countByDepartment(@Param("cutoff") Instant cutoff);
+
+    @Query(value = """
+            SELECT CASE shift WHEN 'MORNING' THEN 'Manhã' WHEN 'AFTERNOON' THEN 'Tarde'
+                   ELSE 'Noite' END AS label, COUNT(*)::BIGINT AS total
+            FROM vw_analytics_occurrences
+            WHERE status = 'OPEN' AND reported_at >= :cutoff
+            GROUP BY shift
+            ORDER BY CASE shift WHEN 'MORNING' THEN 1 WHEN 'AFTERNOON' THEN 2 ELSE 3 END
+            """, nativeQuery = true)
+    List<GroupCount> countByShift(@Param("cutoff") Instant cutoff);
+
+    @Query(value = """
             SELECT ROUND(AVG(resolution_seconds))::BIGINT AS "averageSeconds",
                    ROUND(PERCENTILE_CONT(0.5) WITHIN GROUP (ORDER BY resolution_seconds))::BIGINT AS "medianSeconds",
                    COUNT(*) FILTER (WHERE resolution_seconds <= 86400)::BIGINT AS "withinDay",
@@ -98,4 +129,51 @@ public interface OccurrenceRepository extends JpaRepository<Occurrence, UUID> {
             WHERE status = 'RESOLVED' AND resolved_at >= :cutoff
             """, nativeQuery = true)
     ResolutionSummary resolutionSummary(@Param("cutoff") Instant cutoff);
+
+    @Query(value = """
+            SELECT CASE
+                     WHEN resolution_seconds < 3600 THEN 'Até 1 h'
+                     WHEN resolution_seconds < 14400 THEN '1 a 4 h'
+                     WHEN resolution_seconds < 86400 THEN '4 a 24 h'
+                     WHEN resolution_seconds < 259200 THEN '1 a 3 dias'
+                     ELSE 'Mais de 3 dias'
+                   END AS label, COUNT(*)::BIGINT AS total
+            FROM vw_analytics_occurrences
+            WHERE status = 'RESOLVED' AND resolved_at >= :cutoff
+            GROUP BY 1
+            ORDER BY MIN(resolution_seconds)
+            """, nativeQuery = true)
+    List<GroupCount> resolutionBuckets(@Param("cutoff") Instant cutoff);
+
+    @Query(value = """
+            SELECT situation_name || ' — ' || category AS label, ROUND(AVG(resolution_seconds))::BIGINT AS "averageSeconds",
+                   COUNT(*)::BIGINT AS total
+            FROM vw_analytics_occurrences
+            WHERE status = 'RESOLVED' AND resolved_at >= :cutoff
+            GROUP BY situation_id, situation_name, category
+            ORDER BY "averageSeconds" DESC, label
+            """, nativeQuery = true)
+    List<ResolutionAverage> resolutionBySituation(@Param("cutoff") Instant cutoff);
+
+    @Query(value = """
+            SELECT location_name || ' (' || department_acronym || ')' AS label,
+                   ROUND(AVG(resolution_seconds))::BIGINT AS "averageSeconds",
+                   COUNT(*)::BIGINT AS total
+            FROM vw_analytics_occurrences
+            WHERE status = 'RESOLVED' AND resolved_at >= :cutoff
+            GROUP BY location_id, location_name, department_acronym
+            ORDER BY "averageSeconds" DESC, label
+            """, nativeQuery = true)
+    List<ResolutionAverage> resolutionByLocation(@Param("cutoff") Instant cutoff);
+
+    @Query(value = """
+            SELECT date_trunc('week', resolved_at AT TIME ZONE 'America/Manaus')::date::text AS week,
+                   ROUND(AVG(resolution_seconds))::BIGINT AS "averageSeconds",
+                   COUNT(*)::BIGINT AS total
+            FROM vw_analytics_occurrences
+            WHERE status = 'RESOLVED' AND resolved_at >= :cutoff
+            GROUP BY 1
+            ORDER BY 1
+            """, nativeQuery = true)
+    List<WeeklyResolution> resolutionByWeek(@Param("cutoff") Instant cutoff);
 }

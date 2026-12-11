@@ -24,10 +24,25 @@ class AnalyticsServiceTest {
     void resolvedViewUsesAggregateResolutionTimesAndOmitsReportedHours() {
         OccurrenceRepository repository = mock(OccurrenceRepository.class);
         OccurrenceRepository.ResolutionSummary summary = mock(OccurrenceRepository.ResolutionSummary.class);
+        OccurrenceRepository.GroupCount bucket = mock(OccurrenceRepository.GroupCount.class);
+        OccurrenceRepository.ResolutionAverage bySituation = mock(OccurrenceRepository.ResolutionAverage.class);
+        OccurrenceRepository.WeeklyResolution byWeek = mock(OccurrenceRepository.WeeklyResolution.class);
         when(repository.findRecent(eq(OccurrenceStatus.RESOLVED), eq(Instant.EPOCH), any(Pageable.class))).thenReturn(List.of());
         when(repository.countBySituation(OccurrenceStatus.RESOLVED, Instant.EPOCH)).thenReturn(List.of());
         when(repository.countByLocation(OccurrenceStatus.RESOLVED, Instant.EPOCH)).thenReturn(List.of());
         when(repository.resolutionSummary(Instant.EPOCH)).thenReturn(summary);
+        when(repository.resolutionBuckets(Instant.EPOCH)).thenReturn(List.of(bucket));
+        when(repository.resolutionBySituation(Instant.EPOCH)).thenReturn(List.of(bySituation));
+        when(repository.resolutionByLocation(Instant.EPOCH)).thenReturn(List.of());
+        when(repository.resolutionByWeek(Instant.EPOCH)).thenReturn(List.of(byWeek));
+        when(bucket.getLabel()).thenReturn("Até 1 h");
+        when(bucket.getTotal()).thenReturn(3L);
+        when(bySituation.getLabel()).thenReturn("Iluminação");
+        when(bySituation.getAverageSeconds()).thenReturn(7200L);
+        when(bySituation.getTotal()).thenReturn(2L);
+        when(byWeek.getWeek()).thenReturn("2026-12-07");
+        when(byWeek.getAverageSeconds()).thenReturn(5400L);
+        when(byWeek.getTotal()).thenReturn(4L);
         when(repository.countRecent(OccurrenceStatus.RESOLVED, Instant.EPOCH)).thenReturn(48L);
         when(summary.getAverageSeconds()).thenReturn(7200L);
         when(summary.getMedianSeconds()).thenReturn(5400L);
@@ -42,7 +57,11 @@ class AnalyticsServiceTest {
         assertThat(dashboard.resolutionStats().medianSeconds()).isEqualTo(5400L);
         assertThat(dashboard.resolutionStats().withinDay()).isEqualTo(8L);
         assertThat(dashboard.resolutionStats().total()).isEqualTo(10L);
+        assertThat(dashboard.resolutionBuckets()).extracting("label").containsExactly("Até 1 h");
+        assertThat(dashboard.resolutionBySituation().getFirst().averageSeconds()).isEqualTo(7200L);
+        assertThat(dashboard.resolutionByWeek().getFirst().week()).isEqualTo("2026-12-07");
         verify(repository).resolutionSummary(Instant.EPOCH);
+        verify(repository).resolutionByWeek(Instant.EPOCH);
     }
 
     @Test
@@ -52,6 +71,8 @@ class AnalyticsServiceTest {
         when(repository.countBySituation(eq(OccurrenceStatus.OPEN), any(Instant.class))).thenReturn(List.of());
         when(repository.countByLocation(eq(OccurrenceStatus.OPEN), any(Instant.class))).thenReturn(List.of());
         when(repository.countByHour(any(Instant.class))).thenReturn(List.of());
+        when(repository.countByDepartment(any(Instant.class))).thenReturn(List.of());
+        when(repository.countByShift(any(Instant.class))).thenReturn(List.of());
         Instant earliest = Instant.now().minus(7, ChronoUnit.DAYS);
 
         var dashboard = new AnalyticsService(repository).dashboard(OccurrenceStatus.OPEN, 20, 7);
@@ -62,8 +83,11 @@ class AnalyticsServiceTest {
         verify(repository).countBySituation(OccurrenceStatus.OPEN, cutoff.getValue());
         verify(repository).countByLocation(OccurrenceStatus.OPEN, cutoff.getValue());
         verify(repository).countByHour(cutoff.getValue());
+        verify(repository).countByDepartment(cutoff.getValue());
+        verify(repository).countByShift(cutoff.getValue());
         verify(repository, never()).resolutionSummary(any(Instant.class));
         assertThat(dashboard.resolutionStats()).isNull();
+        assertThat(dashboard.resolutionByWeek()).isEmpty();
     }
 
     @Test
