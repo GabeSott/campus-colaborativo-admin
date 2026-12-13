@@ -1,10 +1,10 @@
 # Instruções para agentes de código
 
-Este repositório contém o módulo administrativo do Campus Participativo. Leia o [README.md](README.md) e, para mudanças arquiteturais ou analíticas, [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) e [docs/METABASE.md](docs/METABASE.md).
+Este repositório contém o módulo administrativo do Campus Participativo. Leia o [README.md](README.md) e o procedimento de contribuição em [CONTRIBUTING.md](CONTRIBUTING.md). Para mudanças arquiteturais ou analíticas, leia também [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) e [docs/METABASE.md](docs/METABASE.md).
 
 ## Fluxo de trabalho
 
-- Antes de alterar arquivos, confira a branch e o estado do Git. Para cada conjunto de alterações, crie uma branch nova e exclusiva a partir da `main` atualizada. Não trabalhe diretamente em `main` nem reutilize uma branch de trabalho anterior.
+- Antes de criar uma branch ou alterar arquivos, siga o procedimento de atualização da `main` e nomeação de branches em [CONTRIBUTING.md](CONTRIBUTING.md).
 - Preserve alterações e arquivos não rastreados preexistentes. Não os inclua no trabalho sem pedido explícito.
 - Mostre ao usuário o diff, as verificações feitas e eventuais limitações antes de pedir autorização para o commit. **Só faça commit com autorização explícita do usuário para essas alterações.** Não presuma autorização de pedidos anteriores de commit ou push.
 - Inclua no commit apenas os arquivos revisados para a tarefa. Antes de qualquer push ou merge, confirme que a ação foi solicitada ou autorizada pelo usuário.
@@ -13,7 +13,7 @@ Este repositório contém o módulo administrativo do Campus Participativo. Leia
 ## Mapa do projeto
 
 - `backend/`: Java 21, Spring Boot, autenticação, API, serviços e testes Maven.
-- `backend/src/main/resources/db/migration/`: schema PostgreSQL gerenciado pelo Flyway. Não altere migrações já aplicadas; crie uma nova versão. O nome histórico da V2 menciona Power BI, mas as views atuais são as `vw_analytics_*` da V5.
+- `backend/src/main/resources/db/migration/`: schema PostgreSQL gerenciado pelo Flyway. Siga as regras de alteração em [CONTRIBUTING.md](CONTRIBUTING.md#banco-de-dados). As views `vw_analytics_*` alimentam o Metabase.
 - `frontend/`: Angular e TypeScript; dashboard administrativo e incorporação do Metabase.
 - `docs/METABASE.md` e `scripts/`: configuração, bootstrap e dados de teste do dashboard.
 - `docker-compose*.yml`: perfis de desenvolvimento e produção.
