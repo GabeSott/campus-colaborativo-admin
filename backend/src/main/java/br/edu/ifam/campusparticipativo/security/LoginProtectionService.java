@@ -5,6 +5,7 @@ import java.time.Duration;
 import java.time.Instant;
 import java.util.concurrent.ConcurrentHashMap;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Service;
 
 @Service
@@ -39,6 +40,25 @@ public class LoginProtectionService {
     public void recordSuccess(String email) {
         attempts.remove("account:" + email);
     }
+
+    @Scheduled(fixedDelayString = "${app.login-protection.cleanup-ms:900000}")
+    public void cleanupExpired() {
+        cleanupExpired(Instant.now());
+    }
+
+    void cleanupExpired(Instant now) {
+        attempts.forEach((key, state) -> {
+            synchronized (state) {
+                if (state.firstFailureAt.plus(window).isBefore(now)
+                        && (state.nextAllowedAt == null || !state.nextAllowedAt.isAfter(now))
+                        && (state.lockedUntil == null || !state.lockedUntil.isAfter(now))) {
+                    attempts.remove(key, state);
+                }
+            }
+        });
+    }
+
+    int trackedKeys() { return attempts.size(); }
 
     private void check(String key, int limit) {
         AttemptState state = attempts.get(key);

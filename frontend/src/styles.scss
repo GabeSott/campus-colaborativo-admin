@@ -21,6 +21,12 @@
   --mat-sys-outline-variant: #d8e0dc;
 }
 
+.material-icons {
+  font-family: 'Material Icons';
+  font-feature-settings: 'liga';
+  -webkit-font-smoothing: antialiased;
+}
+
 * { box-sizing: border-box; }
 html, body { height: 100%; }
 body {
