@@ -1,4 +1,4 @@
-CREATE OR REPLACE VIEW vw_power_bi_occurrences AS
+CREATE VIEW vw_analytics_occurrences AS
 SELECT
     o.id AS occurrence_id,
     o.status,
@@ -29,17 +29,17 @@ JOIN departments d ON d.id = l.department_id
 LEFT JOIN occurrence_interactions i ON i.occurrence_id = o.id
 GROUP BY o.id, s.id, l.id, d.id;
 
-CREATE OR REPLACE VIEW vw_power_bi_occurrences_by_situation AS
+CREATE VIEW vw_analytics_occurrences_by_situation AS
 SELECT status, situation_id, situation_name, category, COUNT(*)::BIGINT AS occurrence_count
-FROM vw_power_bi_occurrences
+FROM vw_analytics_occurrences
 GROUP BY status, situation_id, situation_name, category;
 
-CREATE OR REPLACE VIEW vw_power_bi_occurrences_by_location AS
+CREATE VIEW vw_analytics_occurrences_by_location AS
 SELECT status, location_id, location_name, department_id, department_acronym, COUNT(*)::BIGINT AS occurrence_count
-FROM vw_power_bi_occurrences
+FROM vw_analytics_occurrences
 GROUP BY status, location_id, location_name, department_id, department_acronym;
 
-CREATE OR REPLACE VIEW vw_power_bi_occurrences_by_hour AS
+CREATE VIEW vw_analytics_occurrences_by_hour AS
 SELECT status, reported_hour, COUNT(*)::BIGINT AS occurrence_count
-FROM vw_power_bi_occurrences
+FROM vw_analytics_occurrences
 GROUP BY status, reported_hour;

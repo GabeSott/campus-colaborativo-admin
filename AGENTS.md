@@ -13,7 +13,7 @@ Este repositório contém o módulo administrativo do Campus Participativo. Leia
 ## Mapa do projeto
 
 - `backend/`: Java 21, Spring Boot, autenticação, API, serviços e testes Maven.
-- `backend/src/main/resources/db/migration/`: schema PostgreSQL gerenciado pelo Flyway. Não altere migrações já aplicadas; crie uma nova versão. O nome histórico da V2 menciona Power BI, mas as views atuais são as `vw_analytics_*` da V5.
+- `backend/src/main/resources/db/migration/`: schema PostgreSQL gerenciado pelo Flyway. Após a linha de base atual, não altere migrações já aplicadas; crie uma nova versão. A V2 cria as views `vw_analytics_*` usadas pelo Metabase.
 - `frontend/`: Angular e TypeScript; dashboard administrativo e incorporação do Metabase.
 - `docs/METABASE.md` e `scripts/`: configuração, bootstrap e dados de teste do dashboard.
 - `docker-compose*.yml`: perfis de desenvolvimento e produção.

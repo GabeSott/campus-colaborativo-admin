@@ -55,8 +55,9 @@ class MetabaseServiceTest {
     @Test
     void requiresSeparateResolvedDashboard() {
         MetabaseService service = new MetabaseService("http://localhost:3000", "42", "", SECRET);
-        assertThat(service.config().enabled()).isTrue();
+        assertThat(service.config().enabled()).isFalse();
         assertThat(service.config().resolvedDashboardId()).isNull();
+        assertThatThrownBy(() -> service.token(OccurrenceStatus.OPEN, 0)).isInstanceOf(IllegalStateException.class);
         assertThatThrownBy(() -> service.token(OccurrenceStatus.RESOLVED, 0)).isInstanceOf(IllegalStateException.class);
     }
 }
