@@ -151,7 +151,8 @@ O Angular incorpora dois dashboards Metabase, um para ocorrências em aberto e o
 As regras de apresentação, acessibilidade e contexto dos indicadores estão em [docs/DASHBOARD_DESIGN.md](docs/DASHBOARD_DESIGN.md).
 Os critérios de usabilidade, paleta, contraste e revisão por teclado estão em [docs/UX_UI_ACCESSIBILITY.md](docs/UX_UI_ACCESSIBILITY.md). Para verificar as cores, execute `cd frontend && npm run check:contrast`.
 
-O seletor de período oferece todo o histórico ou os últimos 7, 30 e 90 dias. Ele filtra indicadores, gráficos e registros; a visão de resolvidas inclui a evolução semanal do tempo médio de resolução.
+O seletor de período oferece todo o histórico ou os últimos 7, 30 e 90 dias. Ele filtra os indicadores do recorte, gráficos e registros; a visão de resolvidas inclui a evolução semanal do tempo médio de resolução.
+Na visão de abertas, o período seleciona registros ainda abertos pela data de registro. Um bloco separado mostra o estoque completo de pendências, sua idade mediana e quantas têm mais de sete dias, sem aplicar o período. A tabela de novos registros por semana inclui ambos os status e segue a data de registro.
 As listas de ocorrências e resoluções recentes são paginadas no servidor, com 20 registros por página.
 
 Defina `METABASE_URL`, `METABASE_DASHBOARD_ID`, `METABASE_RESOLVED_DASHBOARD_ID` e `METABASE_EMBEDDING_SECRET` para incorporar os painéis de ocorrências em aberto e resolvidas. Use guest embedding assinado, sem links públicos. Consulte [docs/METABASE.md](docs/METABASE.md).

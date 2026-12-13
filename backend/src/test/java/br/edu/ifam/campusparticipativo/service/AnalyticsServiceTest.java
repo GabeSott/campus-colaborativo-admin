@@ -67,12 +67,18 @@ class AnalyticsServiceTest {
     @Test
     void openViewAppliesOneCutoffToAllMetrics() {
         OccurrenceRepository repository = mock(OccurrenceRepository.class);
+        OccurrenceRepository.OpenBacklog backlog = mock(OccurrenceRepository.OpenBacklog.class);
         when(repository.findRecent(eq(OccurrenceStatus.OPEN), any(Instant.class), any(Pageable.class))).thenReturn(List.of());
         when(repository.countBySituation(eq(OccurrenceStatus.OPEN), any(Instant.class))).thenReturn(List.of());
         when(repository.countByLocation(eq(OccurrenceStatus.OPEN), any(Instant.class))).thenReturn(List.of());
         when(repository.countByHour(any(Instant.class))).thenReturn(List.of());
         when(repository.countByDepartment(any(Instant.class))).thenReturn(List.of());
         when(repository.countByShift(any(Instant.class))).thenReturn(List.of());
+        when(repository.openBacklog(any(Instant.class))).thenReturn(backlog);
+        when(repository.openedByWeek(any(Instant.class))).thenReturn(List.of());
+        when(backlog.getTotal()).thenReturn(24L);
+        when(backlog.getMedianAgeSeconds()).thenReturn(86400L);
+        when(backlog.getOlderThanWeek()).thenReturn(5L);
         Instant earliest = Instant.now().minus(7, ChronoUnit.DAYS);
 
         var dashboard = new AnalyticsService(repository).dashboard(OccurrenceStatus.OPEN, 20, 7);
@@ -85,6 +91,9 @@ class AnalyticsServiceTest {
         verify(repository).countByHour(cutoff.getValue());
         verify(repository).countByDepartment(cutoff.getValue());
         verify(repository).countByShift(cutoff.getValue());
+        verify(repository).openedByWeek(cutoff.getValue());
+        assertThat(dashboard.openBacklog().total()).isEqualTo(24L);
+        assertThat(dashboard.openBacklog().medianAgeSeconds()).isEqualTo(86400L);
         verify(repository, never()).resolutionSummary(any(Instant.class));
         assertThat(dashboard.resolutionStats()).isNull();
         assertThat(dashboard.resolutionByWeek()).isEmpty();
