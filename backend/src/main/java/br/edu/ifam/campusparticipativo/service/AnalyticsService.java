@@ -18,13 +18,16 @@ public class AnalyticsService {
 
     @Transactional(readOnly = true)
     public AnalyticsDtos.Dashboard dashboard(OccurrenceStatus status, int limit, int days) {
-        Instant cutoff = cutoff(days);
+        Instant asOf = Instant.now();
+        Instant cutoff = cutoff(days, asOf);
         AnalyticsDtos.RecentPage recent = recent(status, cutoff, 0, limit);
         AnalyticsDtos.ResolutionStats resolutionStats = null;
         List<AnalyticsDtos.Metric> resolutionBuckets = List.of();
         List<AnalyticsDtos.ResolutionAverage> resolutionBySituation = List.of();
         List<AnalyticsDtos.ResolutionAverage> resolutionByLocation = List.of();
         List<AnalyticsDtos.WeeklyResolution> resolutionByWeek = List.of();
+        AnalyticsDtos.OpenBacklog openBacklog = null;
+        List<AnalyticsDtos.Metric> openedByWeek = List.of();
         if (status == OccurrenceStatus.RESOLVED) {
             var summary = repository.resolutionSummary(cutoff);
             resolutionStats = new AnalyticsDtos.ResolutionStats(summary.getAverageSeconds(), summary.getMedianSeconds(),
@@ -37,19 +40,25 @@ public class AnalyticsService {
             resolutionByWeek = repository.resolutionByWeek(cutoff).stream()
                     .map(row -> new AnalyticsDtos.WeeklyResolution(row.getWeek(), row.getAverageSeconds(), row.getTotal())).toList();
         }
-        return new AnalyticsDtos.Dashboard(recent.content(), recent.totalElements(),
+        if (status == OccurrenceStatus.OPEN) {
+            var backlog = repository.openBacklog(asOf);
+            openBacklog = new AnalyticsDtos.OpenBacklog(backlog.getTotal(), backlog.getMedianAgeSeconds(), backlog.getOlderThanWeek());
+            openedByWeek = metrics(repository.openedByWeek(cutoff));
+        }
+        return new AnalyticsDtos.Dashboard(recent.content(), recent.totalElements(), recent.totalElements(),
                 metrics(repository.countBySituation(status, cutoff)),
                 metrics(repository.countByLocation(status, cutoff)),
                 status == OccurrenceStatus.OPEN ? metrics(repository.countByHour(cutoff)) : List.of(),
                 status == OccurrenceStatus.OPEN ? metrics(repository.countByDepartment(cutoff)) : List.of(),
                 status == OccurrenceStatus.OPEN ? metrics(repository.countByShift(cutoff)) : List.of(),
                 resolutionStats,
-                resolutionBuckets, resolutionBySituation, resolutionByLocation, resolutionByWeek);
+                resolutionBuckets, resolutionBySituation, resolutionByLocation, resolutionByWeek,
+                openBacklog, openedByWeek);
     }
 
     @Transactional(readOnly = true)
     public AnalyticsDtos.RecentPage recent(OccurrenceStatus status, int page, int size, int days) {
-        return recent(status, cutoff(days), page, size);
+        return recent(status, cutoff(days, Instant.now()), page, size);
     }
 
     private AnalyticsDtos.RecentPage recent(OccurrenceStatus status, Instant cutoff, int page, int size) {
@@ -61,8 +70,8 @@ public class AnalyticsService {
         return new AnalyticsDtos.RecentPage(rows, repository.countRecent(status, cutoff), page, size);
     }
 
-    private Instant cutoff(int days) {
-        return days == 0 ? Instant.EPOCH : Instant.now().minus(days, ChronoUnit.DAYS);
+    private Instant cutoff(int days, Instant asOf) {
+        return days == 0 ? Instant.EPOCH : asOf.minus(days, ChronoUnit.DAYS);
     }
 
     private List<AnalyticsDtos.Metric> metrics(List<OccurrenceRepository.GroupCount> rows) {

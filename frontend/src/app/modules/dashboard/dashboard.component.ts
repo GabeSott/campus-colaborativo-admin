@@ -37,7 +37,7 @@ function portuguesePaginator(): MatPaginatorIntl {
         <div class="hero-copy">
           <span class="eyebrow">Campus Participativo · Painel administrativo</span>
           <h1>Panorama de ocorrências</h1>
-          <p>{{ status() === 'OPEN' ? 'Acompanhe onde as ocorrências em aberto exigem atenção.' : 'Acompanhe quanto tempo as ocorrências levam para ser resolvidas.' }}</p>
+          <p>{{ status() === 'OPEN' ? 'Acompanhe os registros recentes ainda abertos e a idade de todas as pendências.' : 'Acompanhe o tempo até o encerramento registrado das ocorrências.' }}</p>
         </div>
         <div class="update-info">
           <span>Fonte: registros do Campus Participativo</span>
@@ -63,7 +63,7 @@ function portuguesePaginator(): MatPaginatorIntl {
             <mat-button-toggle [value]="90">90 dias</mat-button-toggle>
           </mat-button-toggle-group>
         </div>
-        <p class="filter-context">Período pela data de {{ status() === 'OPEN' ? 'registro' : 'resolução' }}. Todos os indicadores, gráficos e registros seguem este recorte.</p>
+        <p class="filter-context">Período pela data de {{ status() === 'OPEN' ? 'registro' : 'resolução' }}. Indicadores, gráficos e registros recentes seguem este recorte; a idade do estoque aberto considera todas as pendências.</p>
       </section>
 
       @if (loading()) {
@@ -116,11 +116,22 @@ function portuguesePaginator(): MatPaginatorIntl {
                 <mat-card class="metric-card">
                   <mat-icon>event_available</mat-icon><span>Resolvidas em até 24 horas</span>
                   <strong>{{ withinDayPercentage() }}</strong>
-                  <small>{{ dashboard.resolutionStats?.withinDay ?? 0 }} de {{ dashboard.resolutionStats?.total ?? 0 }} ocorrências</small>
+                  <small>{{ dashboard.resolutionStats?.withinDay ?? 0 }} de {{ dashboard.resolutionStats?.total ?? 0 }} ocorrências · faixa descritiva</small>
                 </mat-card>
               }
             </div>
           </section>
+
+          @if (status() === 'OPEN' && dashboard.openBacklog; as backlog) {
+            <section class="overview-section" aria-label="Idade de todas as pendências">
+              <div class="section-heading"><div><span class="section-kicker">Estoque completo</span><h2>Idade das ocorrências em aberto</h2></div><p>Desde o registro até a atualização, sem filtro de período.</p></div>
+              <div class="metrics backlog-metrics">
+                <mat-card class="metric-card"><mat-icon>pending_actions</mat-icon><span>Total pendente</span><strong>{{ backlog.total }}</strong><small>todos os registros ainda abertos</small></mat-card>
+                <mat-card class="metric-card"><mat-icon>hourglass_empty</mat-icon><span>Idade mediana</span><strong>{{ formatDuration(backlog.medianAgeSeconds) }}</strong><small>desde o registro; não mede duração do desperdício</small></mat-card>
+                <mat-card class="metric-card"><mat-icon>history</mat-icon><span>Pendentes há mais de 7 dias</span><strong>{{ backlog.olderThanWeek }}</strong><small>limite descritivo, não uma meta</small></mat-card>
+              </div>
+            </section>
+          }
 
           <section class="analysis-section" aria-label="Gráficos analíticos">
             <div class="section-heading">
@@ -152,7 +163,10 @@ function portuguesePaginator(): MatPaginatorIntl {
               </mat-card>
             }
             @if (fullscreenError()) { <p class="fullscreen-error" role="alert">{{ fullscreenError() }}</p> }
-            <p class="source-note">Fonte: ocorrências registradas no Campus Participativo. {{ status() === 'OPEN' ? 'Contagens de registros em aberto.' : 'Tempos calculados do registro à resolução; médias em horas.' }}</p>
+            <p class="source-note">Fonte: ocorrências registradas no Campus Participativo. {{ status() === 'OPEN' ? 'Contagens de registros em aberto.' : 'Tempos do registro ao encerramento; médias em horas. Consulte o número de casos na tabela semanal.' }}</p>
+            @if (status() === 'OPEN' && totalOccurrences() > 0) {
+              <p class="source-note">Os 10 principais no gráfico cobrem {{ topTenTotal(dashboard.bySituation) }} de {{ totalOccurrences() }} registros por situação e {{ topTenTotal(dashboard.byLocation) }} de {{ totalOccurrences() }} por local; as tabelas incluem todas as categorias.</p>
+            }
             @if (status() === 'OPEN' && totalOccurrences() > 0) {
               <details class="data-details">
                 <summary>Ver dados das distribuições em tabelas</summary>
@@ -194,6 +208,19 @@ function portuguesePaginator(): MatPaginatorIntl {
               </details>
             }
           </section>
+
+          @if (status() === 'OPEN') {
+            <section class="analysis-section" aria-label="Novos registros por semana">
+              <div class="section-heading"><div><span class="section-kicker">Fluxo de registros</span><h2>Novos registros por semana</h2></div><p>Todos os status, pela data de registro · {{ periodLabel() }}. Semanas nas bordas do período podem ser parciais.</p></div>
+              @if (dashboard.openedByWeek.length === 0) {
+                <p>Não há novos registros no período.</p>
+              } @else {
+                <div class="distribution-card weekly-flow"><table><thead><tr><th scope="col">Semana de</th><th scope="col">Registros</th></tr></thead><tbody>
+                  @for (item of dashboard.openedByWeek; track item.label) { <tr><td>{{ formatWeek(item.label) }}</td><td>{{ item.total }}</td></tr> }
+                </tbody></table></div>
+              }
+            </section>
+          }
 
           <mat-card class="table-card" aria-label="Ocorrências recentes">
             <div class="card-heading">
@@ -249,6 +276,8 @@ function portuguesePaginator(): MatPaginatorIntl {
     .section-heading h2, .card-heading h2 { margin: 4px 0 0; font-size: 1.35rem; line-height: 1.2; }
     .section-heading p { margin: 0; max-width: 460px; color: var(--text-muted); font-size: .88rem; line-height: 1.45; text-align: right; }
     .metrics { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; }
+    .backlog-metrics { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    .weekly-flow { max-width: 600px; }
     .metric-card { display: grid; align-content: start; gap: 9px; min-height: 165px; padding: 20px; border: 1px solid var(--border); border-radius: 16px; box-shadow: 0 5px 16px rgba(30, 48, 45, .05); }
     .metric-card mat-icon { color: var(--brand); }
     .metric-card span { color: var(--text-muted); font-size: .85rem; font-weight: 600; }
@@ -292,11 +321,11 @@ function portuguesePaginator(): MatPaginatorIntl {
     .empty { min-height: 160px; display: grid; place-content: center; justify-items: center; gap: 8px; color: var(--text-muted); }
     .empty p { margin: 0; }
     .empty mat-icon { color: var(--brand); }
-    @media (max-width: 1080px) { .metrics { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+    @media (max-width: 1080px) { .metrics, .backlog-metrics { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
     @media (max-width: 760px) { .dashboard-hero, .section-heading { align-items: stretch; flex-direction: column; } .dashboard-hero { padding: 22px; } .update-info { justify-items: start; white-space: normal; } .section-heading p { text-align: left; } .card-heading { align-items: flex-start; flex-direction: column; } }
     @media (max-width: 760px) { .data-tables { grid-template-columns: 1fr; } }
     @media (max-width: 600px) { .filter-toolbar { padding: 16px; } .filter-group { width: 100%; } .filter-group mat-button-toggle-group { display: flex; flex-wrap: wrap; } .filter-group mat-button-toggle { flex: 1; } .visual-panel-heading { align-items: start; flex-direction: column; } }
-    @media (max-width: 520px) { .metrics { grid-template-columns: 1fr; } .metric-card { min-height: 130px; } }
+    @media (max-width: 520px) { .metrics, .backlog-metrics { grid-template-columns: 1fr; } .metric-card { min-height: 130px; } }
   `],
   changeDetection: ChangeDetectionStrategy.OnPush,
   schemas: [CUSTOM_ELEMENTS_SCHEMA]
@@ -325,7 +354,7 @@ export class DashboardComponent {
   readonly embedToken = signal<string | null>(null);
   readonly lastUpdatedAt = signal<string | null>(null);
   readonly displayedColumns = signal(['situation', 'location', 'reportedAt', 'interactions']);
-  readonly totalOccurrences = computed(() => this.data()?.bySituation.reduce((total, row) => total + row.total, 0) ?? 0);
+  readonly totalOccurrences = computed(() => this.data()?.totalOccurrences ?? 0);
   readonly topSituation = computed(() => this.topMetric(this.data()?.bySituation));
   readonly topLocation = computed(() => this.topMetric(this.data()?.byLocation));
   readonly peakHour = computed(() => this.topMetric(this.data()?.byHour));
@@ -409,7 +438,7 @@ export class DashboardComponent {
   }
 
   formatDate(value?: string): string {
-    return value ? new Intl.DateTimeFormat('pt-BR', { dateStyle: 'short', timeStyle: 'short' }).format(new Date(value)) : '—';
+    return value ? new Intl.DateTimeFormat('pt-BR', { dateStyle: 'short', timeStyle: 'short', timeZone: 'America/Manaus' }).format(new Date(value)) : '—';
   }
 
   formatHour(value?: string): string {
@@ -508,6 +537,10 @@ export class DashboardComponent {
 
   private topMetric(metrics?: Metric[]): Metric | null {
     return metrics?.reduce<Metric | null>((best, item) => !best || item.total > best.total ? item : best, null) ?? null;
+  }
+
+  topTenTotal(metrics: Metric[]): number {
+    return metrics.slice(0, 10).reduce((sum, item) => sum + item.total, 0);
   }
 
   private isMetabaseUrl(value: string): boolean {

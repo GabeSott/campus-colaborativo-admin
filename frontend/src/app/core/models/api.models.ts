@@ -75,11 +75,13 @@ export interface ResolutionStats {
   withinDay: number;
   total: number;
 }
+export interface OpenBacklog { total: number; medianAgeSeconds?: number; olderThanWeek: number; }
 export interface ResolutionAverage { label: string; averageSeconds: number; total: number; }
 export interface WeeklyResolution { week: string; averageSeconds: number; total: number; }
 export interface DashboardData {
   recentOccurrences: OccurrenceRow[];
   recentTotal: number;
+  totalOccurrences: number;
   bySituation: Metric[];
   byLocation: Metric[];
   byHour: Metric[];
@@ -90,6 +92,8 @@ export interface DashboardData {
   resolutionBySituation: ResolutionAverage[];
   resolutionByLocation: ResolutionAverage[];
   resolutionByWeek: WeeklyResolution[];
+  openBacklog?: OpenBacklog;
+  openedByWeek: Metric[];
 }
 export interface RecentPage {
   content: OccurrenceRow[];

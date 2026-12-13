@@ -51,6 +51,30 @@ public interface OccurrenceRepository extends JpaRepository<Occurrence, UUID> {
         Long getTotal();
     }
 
+    interface OpenBacklog {
+        Long getTotal();
+        Long getMedianAgeSeconds();
+        Long getOlderThanWeek();
+    }
+
+    @Query(value = """
+            SELECT COUNT(*)::BIGINT AS total,
+                   ROUND(PERCENTILE_CONT(0.5) WITHIN GROUP
+                     (ORDER BY EXTRACT(EPOCH FROM (CAST(:asOf AS timestamptz) - reported_at))))::BIGINT AS "medianAgeSeconds",
+                   COUNT(*) FILTER (WHERE reported_at < CAST(:asOf AS timestamptz) - interval '7 days')::BIGINT AS "olderThanWeek"
+            FROM occurrences WHERE status = 'OPEN'
+            """, nativeQuery = true)
+    OpenBacklog openBacklog(@Param("asOf") Instant asOf);
+
+    @Query(value = """
+            SELECT date_trunc('week', reported_at AT TIME ZONE 'America/Manaus')::date::text AS label,
+                   COUNT(*)::BIGINT AS total
+            FROM occurrences
+            WHERE reported_at >= :cutoff
+            GROUP BY 1 ORDER BY 1
+            """, nativeQuery = true)
+    List<GroupCount> openedByWeek(@Param("cutoff") Instant cutoff);
+
     @Query(value = """
             SELECT occurrence_id AS id, situation_name AS situation, category, location_name AS location,
                    department_acronym AS department, shift, reported_at AS "reportedAt",
@@ -132,11 +156,11 @@ public interface OccurrenceRepository extends JpaRepository<Occurrence, UUID> {
 
     @Query(value = """
             SELECT CASE
-                     WHEN resolution_seconds < 3600 THEN 'Até 1 h'
-                     WHEN resolution_seconds < 14400 THEN '1 a 4 h'
-                     WHEN resolution_seconds < 86400 THEN '4 a 24 h'
-                     WHEN resolution_seconds < 259200 THEN '1 a 3 dias'
-                     ELSE 'Mais de 3 dias'
+                     WHEN resolution_seconds < 3600 THEN 'Menos de 1 h'
+                     WHEN resolution_seconds < 14400 THEN '1 a menos de 4 h'
+                     WHEN resolution_seconds < 86400 THEN '4 a menos de 24 h'
+                     WHEN resolution_seconds < 259200 THEN '1 a menos de 3 dias'
+                     ELSE '3 dias ou mais'
                    END AS label, COUNT(*)::BIGINT AS total
             FROM vw_analytics_occurrences
             WHERE status = 'RESOLVED' AND resolved_at >= :cutoff
