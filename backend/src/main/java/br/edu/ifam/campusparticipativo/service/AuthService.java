@@ -53,7 +53,8 @@ public class AuthService {
         } catch (AuthenticationException exception) {
             loginProtection.recordFailure(email, ipAddress);
             User actor = userRepository.findByEmailIgnoreCase(email).orElse(null);
-            auditService.recordAuthentication(actor, email, "LOGIN_FAILURE", ipAddress);
+            // Não persistir e-mails informados por terceiros para contas inexistentes.
+            auditService.recordAuthentication(actor, actor == null ? null : actor.getEmail(), "LOGIN_FAILURE", ipAddress);
             throw exception;
         }
     }

@@ -13,7 +13,6 @@ import br.edu.ifam.campusparticipativo.repository.LocationRepository;
 import br.edu.ifam.campusparticipativo.repository.OccurrenceRepository;
 import br.edu.ifam.campusparticipativo.repository.SituationRepository;
 import br.edu.ifam.campusparticipativo.repository.UserRepository;
-import br.edu.ifam.campusparticipativo.util.TextNormalizer;
 import java.time.Instant;
 import java.util.UUID;
 import org.springframework.stereotype.Service;
@@ -47,8 +46,7 @@ public class OccurrenceService {
                 .orElseThrow(() -> new ResourceNotFoundException("Usuário"));
         Occurrence entity = new Occurrence(situation, location, reporter, request.shift(), OccurrenceStatus.OPEN, Instant.now(), null);
         Occurrence saved = repository.save(entity);
-        auditService.record("CREATE", "OCCURRENCE", saved.getId(),
-                TextNormalizer.text(situation.getName() + " @ " + location.getName(), "Detalhes"));
+        auditService.record("CREATE", "OCCURRENCE", saved.getId(), null);
         return toResponse(saved);
     }
 

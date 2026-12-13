@@ -24,3 +24,4 @@ Este repositório contém o módulo administrativo do Campus Participativo. Leia
 - Mantenha a autorização administrativa no backend. Não exponha ao navegador a chave de assinatura do Metabase. Preserve o acesso de leitura do Metabase às views analíticas.
 - Para mudanças no backend, execute `mvn test` em `backend/`. Para mudanças no frontend, execute `npm run build` em `frontend/`. Para mudanças no Compose, valide a configuração do perfil afetado. Registre qualquer verificação que não puder executar.
 - Atualize a documentação correspondente quando mudar fluxos, variáveis de ambiente, endpoints ou o dashboard.
+- Após alterar o sistema, aplique a versão de trabalho nos containers locais afetados e confirme que iniciam e respondem aos healthchecks. Ao mudar dependências do frontend, atualize também o volume `frontend_node_modules` antes de reiniciar o serviço.
