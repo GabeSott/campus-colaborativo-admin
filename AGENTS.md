@@ -13,7 +13,7 @@ Este repositório contém o módulo administrativo do Campus Participativo. Leia
 ## Mapa do projeto
 
 - `backend/`: Java 21, Spring Boot, autenticação, API, serviços e testes Maven.
-- `backend/src/main/resources/db/migration/`: schema PostgreSQL gerenciado pelo Flyway. Siga as regras de alteração em [CONTRIBUTING.md](CONTRIBUTING.md#banco-de-dados). As views `vw_analytics_*` alimentam o Metabase.
+- `backend/src/main/resources/db/migration/`: schema PostgreSQL gerenciado pelo Flyway. Siga as regras de alteração em [CONTRIBUTING.md](CONTRIBUTING.md#banco-de-dados). A V2 da linha de base atual cria as views `vw_analytics_*` usadas pelo Metabase.
 - `frontend/`: Angular e TypeScript; dashboard administrativo e incorporação do Metabase.
 - `docs/METABASE.md` e `scripts/`: configuração, bootstrap e dados de teste do dashboard.
 - `docker-compose*.yml`: perfis de desenvolvimento e produção.

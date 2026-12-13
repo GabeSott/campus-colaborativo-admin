@@ -38,7 +38,7 @@ public class MetabaseService {
     }
 
     public AnalyticsDtos.MetabaseConfig config() {
-        boolean enabled = !url.isBlank() && dashboardId != null && key != null;
+        boolean enabled = !url.isBlank() && dashboardId != null && resolvedDashboardId != null && key != null;
         return new AnalyticsDtos.MetabaseConfig(enabled, enabled ? url : null, enabled ? dashboardId : null,
                 enabled ? resolvedDashboardId : null);
     }
@@ -46,7 +46,6 @@ public class MetabaseService {
     public AnalyticsDtos.MetabaseToken token(OccurrenceStatus status, int days) {
         if (!config().enabled()) throw new IllegalStateException("Metabase não está configurado");
         Integer selectedDashboardId = status == OccurrenceStatus.RESOLVED ? resolvedDashboardId : dashboardId;
-        if (selectedDashboardId == null) throw new IllegalStateException("Dashboard de resoluções não está configurado");
         Instant now = Instant.now();
         String jwt = Jwts.builder()
                 .claim("resource", Map.of("dashboard", selectedDashboardId))

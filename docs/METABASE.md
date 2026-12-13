@@ -26,11 +26,11 @@ O seletor **Em aberto / Resolvidas** da página Angular troca os indicadores, a 
 
 O detalhamento dos registros fica na lista paginada de ocorrências recentes da página Angular, com 20 registros por página; o Metabase apresenta apenas gráficos agregados.
 
-Os gráficos seguem [as diretrizes de design do dashboard](DASHBOARD_DESIGN.md): títulos descritivos, barras horizontais para rankings de até 10 categorias, colunas para horas, turnos e contagens semanais, e linha para a evolução semanal do tempo médio. A página Angular oferece tabelas com os dados agregados completos, incluindo as quatro análises de resolução. Depois de atualizar o script, execute novamente `./scripts/bootstrap-metabase.ps1` para aplicar as perguntas e posições aos painéis existentes. A mudança preserva os IDs dos cards antigos quando eles são encontrados pelo nome anterior.
+Os gráficos seguem [as diretrizes de design do dashboard](DASHBOARD_DESIGN.md): títulos descritivos, barras horizontais para rankings de até 10 categorias, colunas para horas, turnos e contagens semanais, e linha para a evolução semanal do tempo médio. A página Angular oferece tabelas com os dados agregados completos, incluindo as quatro análises de resolução. Execute novamente `./scripts/bootstrap-metabase.ps1` após atualizar o script para aplicar as perguntas e posições aos painéis.
 
 O seletor de período oferece **todo o histórico**, **7**, **30** ou **90 dias**, considerando a data de registro das ocorrências em aberto e a data de resolução das resolvidas. O mesmo período filtra os indicadores, a lista paginada e todas as perguntas do Metabase. O backend inclui `days` como parâmetro bloqueado no token assinado do dashboard, impedindo que o navegador altere isoladamente o recorte dos gráficos. Os valores `0`, `7`, `30` e `90` correspondem às opções da interface; `0` representa todo o histórico. Na visão de resolvidas, média, mediana e percentual concluído em até 24 horas são calculados sobre todas as ocorrências resolvidas do período. Filtros de situação e local ainda não estão configurados.
 
-Após atualizar uma instalação existente, execute novamente o bootstrap e recrie os serviços `metabase` e `backend` para aplicar os dois IDs e os painéis atualizados. Sem `METABASE_RESOLVED_DASHBOARD_ID`, a visão de resolvidas ainda mostra as métricas da API, mas informa que os gráficos não estão configurados.
+O Metabase só é considerado configurado quando os IDs dos painéis de ocorrências em aberto e resolvidas estão presentes. Após executar o bootstrap, recrie os serviços `metabase` e `backend` para aplicar os dois IDs.
 
 Para preencher os gráficos em desenvolvimento, execute no PowerShell:
 
@@ -40,7 +40,7 @@ Get-Content -LiteralPath scripts/seed-dashboard-dev.sql -Raw | docker compose -f
 
 O script adiciona 72 ocorrências identificadas como `DEMO`, com horários, locais, situações, estados, interações e tempos de resolução variados. Ele é idempotente, atualiza os tempos de resolução dos registros `DEMO` já existentes e não deve ser executado no banco de produção.
 
-As views ativas são `vw_analytics_*`. A migração V2 mantém seu nome histórico para preservar os checksums do Flyway; a V5 cria as novas views e remove as antigas.
+A migração V2 cria as views `vw_analytics_*` diretamente em uma instalação nova. Esta linha de base exige um banco PostgreSQL novo; não a aplique a um banco que já executou outra sequência de migrações Flyway.
 
 ## Produção e segurança
 

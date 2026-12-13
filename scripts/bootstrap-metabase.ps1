@@ -44,16 +44,16 @@ $database = (Invoke-Metabase 'Get' 'database').data | Where-Object name -eq 'Cam
 if (-not $database) { throw 'Connect the Campus Participativo database first' }
 
 $cardSpecs = @(
-    @{ group='open'; name='Ocorrências em aberto por situação (10 principais)'; previous='Abertas por situacao'; display='row'; x='situacao'; y='ocorrencias'; sql="SELECT situation_name || ' — ' || category AS situacao, COUNT(*) AS ocorrencias FROM vw_analytics_occurrences WHERE status = 'OPEN' GROUP BY situation_id, situation_name, category ORDER BY ocorrencias DESC, situacao LIMIT 10"; tab=0; row=0; col=0; w=12; h=9 },
-    @{ group='open'; name='Ocorrências em aberto por local (10 principais)'; previous='Abertas por local'; display='row'; x='local'; y='ocorrencias'; sql="SELECT location_name || ' (' || department_acronym || ')' AS local, COUNT(*) AS ocorrencias FROM vw_analytics_occurrences WHERE status = 'OPEN' GROUP BY location_id, location_name, department_acronym ORDER BY ocorrencias DESC, local LIMIT 10"; tab=0; row=0; col=12; w=12; h=9 },
-    @{ group='open'; name='Ocorrências em aberto por departamento'; previous='Abertas por departamento'; display='row'; x='department_acronym'; y='ocorrencias'; sql="SELECT department_acronym, COUNT(*) AS ocorrencias FROM vw_analytics_occurrences WHERE status = 'OPEN' GROUP BY department_acronym ORDER BY ocorrencias DESC, department_acronym"; tab=0; row=9; col=0; w=12; h=8 },
-    @{ group='open'; name='Ocorrências em aberto por turno'; previous='Abertas por turno'; display='bar'; x='turno'; y='ocorrencias'; sql="SELECT CASE shift WHEN 'MORNING' THEN 'Manhã' WHEN 'AFTERNOON' THEN 'Tarde' ELSE 'Noite' END AS turno, COUNT(*) AS ocorrencias FROM vw_analytics_occurrences WHERE status = 'OPEN' GROUP BY shift ORDER BY CASE shift WHEN 'MORNING' THEN 1 WHEN 'AFTERNOON' THEN 2 ELSE 3 END"; tab=0; row=9; col=12; w=12; h=8 },
-    @{ group='open'; name='Ocorrências em aberto por hora de registro'; previous='Horario de registro das abertas'; display='bar'; x='reported_hour'; y='ocorrencias'; sql="SELECT reported_hour, COUNT(*) AS ocorrencias FROM vw_analytics_occurrences WHERE status = 'OPEN' GROUP BY reported_hour ORDER BY reported_hour"; tab=0; row=17; col=0; w=24; h=7 },
-    @{ group='resolved'; name='Evolução semanal do tempo médio de resolução (horas)'; previous='Tempo medio de resolucao por semana'; display='line'; x='semana'; y='horas'; sql="SELECT date_trunc('week', resolved_at AT TIME ZONE 'America/Manaus')::date AS semana, ROUND(AVG(resolution_seconds) / 3600.0, 1) AS horas FROM vw_analytics_occurrences WHERE status = 'RESOLVED' GROUP BY 1 ORDER BY 1"; tab=0; row=0; col=0; w=24; h=8 },
-    @{ group='resolved'; name='Ocorrências resolvidas por faixa de duração'; previous='Faixas de tempo de resolucao'; display='bar'; x='faixa'; y='resolvidas'; sql="SELECT CASE WHEN resolution_seconds < 3600 THEN 'Até 1 h' WHEN resolution_seconds < 14400 THEN '1 a 4 h' WHEN resolution_seconds < 86400 THEN '4 a 24 h' WHEN resolution_seconds < 259200 THEN '1 a 3 dias' ELSE 'Mais de 3 dias' END AS faixa, COUNT(*) AS resolvidas FROM vw_analytics_occurrences WHERE status = 'RESOLVED' GROUP BY 1 ORDER BY MIN(resolution_seconds)"; tab=0; row=8; col=0; w=24; h=7 },
-    @{ group='resolved'; name='Tempo médio de resolução por situação (horas, 10 principais)'; previous='Tempo medio por situacao'; display='row'; x='situacao'; y='horas'; sql="SELECT situation_name || ' — ' || category AS situacao, ROUND(AVG(resolution_seconds) / 3600.0, 1) AS horas FROM vw_analytics_occurrences WHERE status = 'RESOLVED' GROUP BY situation_id, situation_name, category ORDER BY horas DESC, situacao LIMIT 10"; tab=0; row=15; col=0; w=12; h=9 },
-    @{ group='resolved'; name='Tempo médio de resolução por local (horas, 10 principais)'; previous='Tempo medio por local'; display='row'; x='local'; y='horas'; sql="SELECT location_name || ' (' || department_acronym || ')' AS local, ROUND(AVG(resolution_seconds) / 3600.0, 1) AS horas FROM vw_analytics_occurrences WHERE status = 'RESOLVED' GROUP BY location_id, location_name, department_acronym ORDER BY horas DESC, local LIMIT 10"; tab=0; row=15; col=12; w=12; h=9 },
-    @{ group='resolved'; name='Ocorrências resolvidas por semana'; previous='Resolvidas por semana'; display='bar'; x='semana'; y='resolvidas'; sql="SELECT date_trunc('week', resolved_at AT TIME ZONE 'America/Manaus')::date AS semana, COUNT(*) AS resolvidas FROM vw_analytics_occurrences WHERE status = 'RESOLVED' GROUP BY 1 ORDER BY 1"; tab=0; row=24; col=0; w=24; h=7 }
+    @{ group='open'; name='Ocorrências em aberto por situação (10 principais)'; display='row'; x='situacao'; y='ocorrencias'; sql="SELECT situation_name || ' — ' || category AS situacao, COUNT(*) AS ocorrencias FROM vw_analytics_occurrences WHERE status = 'OPEN' GROUP BY situation_id, situation_name, category ORDER BY ocorrencias DESC, situacao LIMIT 10"; tab=0; row=0; col=0; w=12; h=9 },
+    @{ group='open'; name='Ocorrências em aberto por local (10 principais)'; display='row'; x='local'; y='ocorrencias'; sql="SELECT location_name || ' (' || department_acronym || ')' AS local, COUNT(*) AS ocorrencias FROM vw_analytics_occurrences WHERE status = 'OPEN' GROUP BY location_id, location_name, department_acronym ORDER BY ocorrencias DESC, local LIMIT 10"; tab=0; row=0; col=12; w=12; h=9 },
+    @{ group='open'; name='Ocorrências em aberto por departamento'; display='row'; x='department_acronym'; y='ocorrencias'; sql="SELECT department_acronym, COUNT(*) AS ocorrencias FROM vw_analytics_occurrences WHERE status = 'OPEN' GROUP BY department_acronym ORDER BY ocorrencias DESC, department_acronym"; tab=0; row=9; col=0; w=12; h=8 },
+    @{ group='open'; name='Ocorrências em aberto por turno'; display='bar'; x='turno'; y='ocorrencias'; sql="SELECT CASE shift WHEN 'MORNING' THEN 'Manhã' WHEN 'AFTERNOON' THEN 'Tarde' ELSE 'Noite' END AS turno, COUNT(*) AS ocorrencias FROM vw_analytics_occurrences WHERE status = 'OPEN' GROUP BY shift ORDER BY CASE shift WHEN 'MORNING' THEN 1 WHEN 'AFTERNOON' THEN 2 ELSE 3 END"; tab=0; row=9; col=12; w=12; h=8 },
+    @{ group='open'; name='Ocorrências em aberto por hora de registro'; display='bar'; x='reported_hour'; y='ocorrencias'; sql="SELECT reported_hour, COUNT(*) AS ocorrencias FROM vw_analytics_occurrences WHERE status = 'OPEN' GROUP BY reported_hour ORDER BY reported_hour"; tab=0; row=17; col=0; w=24; h=7 },
+    @{ group='resolved'; name='Evolução semanal do tempo médio de resolução (horas)'; display='line'; x='semana'; y='horas'; sql="SELECT date_trunc('week', resolved_at AT TIME ZONE 'America/Manaus')::date AS semana, ROUND(AVG(resolution_seconds) / 3600.0, 1) AS horas FROM vw_analytics_occurrences WHERE status = 'RESOLVED' GROUP BY 1 ORDER BY 1"; tab=0; row=0; col=0; w=24; h=8 },
+    @{ group='resolved'; name='Ocorrências resolvidas por faixa de duração'; display='bar'; x='faixa'; y='resolvidas'; sql="SELECT CASE WHEN resolution_seconds < 3600 THEN 'Até 1 h' WHEN resolution_seconds < 14400 THEN '1 a 4 h' WHEN resolution_seconds < 86400 THEN '4 a 24 h' WHEN resolution_seconds < 259200 THEN '1 a 3 dias' ELSE 'Mais de 3 dias' END AS faixa, COUNT(*) AS resolvidas FROM vw_analytics_occurrences WHERE status = 'RESOLVED' GROUP BY 1 ORDER BY MIN(resolution_seconds)"; tab=0; row=8; col=0; w=24; h=7 },
+    @{ group='resolved'; name='Tempo médio de resolução por situação (horas, 10 principais)'; display='row'; x='situacao'; y='horas'; sql="SELECT situation_name || ' — ' || category AS situacao, ROUND(AVG(resolution_seconds) / 3600.0, 1) AS horas FROM vw_analytics_occurrences WHERE status = 'RESOLVED' GROUP BY situation_id, situation_name, category ORDER BY horas DESC, situacao LIMIT 10"; tab=0; row=15; col=0; w=12; h=9 },
+    @{ group='resolved'; name='Tempo médio de resolução por local (horas, 10 principais)'; display='row'; x='local'; y='horas'; sql="SELECT location_name || ' (' || department_acronym || ')' AS local, ROUND(AVG(resolution_seconds) / 3600.0, 1) AS horas FROM vw_analytics_occurrences WHERE status = 'RESOLVED' GROUP BY location_id, location_name, department_acronym ORDER BY horas DESC, local LIMIT 10"; tab=0; row=15; col=12; w=12; h=9 },
+    @{ group='resolved'; name='Ocorrências resolvidas por semana'; display='bar'; x='semana'; y='resolvidas'; sql="SELECT date_trunc('week', resolved_at AT TIME ZONE 'America/Manaus')::date AS semana, COUNT(*) AS resolvidas FROM vw_analytics_occurrences WHERE status = 'RESOLVED' GROUP BY 1 ORDER BY 1"; tab=0; row=24; col=0; w=24; h=7 }
 )
 
 $dashboard = $null
@@ -82,18 +82,17 @@ $chartColors = @(
 )
 $chartIndex = 0
 foreach ($spec in $cardSpecs) {
-    $displayName = $spec.name -replace '^CP \| ', ''
     $card = $null
     $targetDashboard = if ($spec.group -eq 'resolved') { $resolvedDashboard } else { $dashboard }
     foreach ($dashcard in $targetDashboard.dashcards) {
-        if ($dashcard.card.name -eq $displayName -or $dashcard.card.name -eq $spec.name -or $dashcard.card.name -eq $spec.previous -or $dashcard.card.name -eq "CP | $($spec.previous)") {
+        if ($dashcard.card.name -eq $spec.name) {
             $card = $dashcard.card
             break
         }
     }
     if (-not $card) {
         foreach ($candidate in $existingCards) {
-            if ($candidate.name -eq $displayName -or $candidate.name -eq $spec.name -or $candidate.name -eq $spec.previous -or $candidate.name -eq "CP | $($spec.previous)") {
+            if ($candidate.name -eq $spec.name) {
                 $card = $candidate
                 break
             }
@@ -110,7 +109,7 @@ foreach ($spec in $cardSpecs) {
     $seriesSettings[$spec.y] = @{ color = $chartColors[$chartIndex] }
     $chartIndex++
     $payload = @{
-        name = $displayName; type = 'question'; display = $spec.display
+        name = $spec.name; type = 'question'; display = $spec.display
         visualization_settings = if ($spec.x) { @{ 'graph.dimensions' = @($spec.x); 'graph.metrics' = @($spec.y); series_settings = $seriesSettings } } else { @{} }
         dataset_query = @{ database = $database.id; type = 'native'; native = @{ query = $query; 'template-tags' = $templateTags } }
     }
