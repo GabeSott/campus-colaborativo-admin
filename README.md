@@ -42,6 +42,8 @@ O backend segue as camadas `controller`, `service`, `repository`, `entity`, `dto
 
 As fontes Mermaid dos diagramas e as instruções para gerar as imagens estão em [docs/DIAGRAMS.md](docs/DIAGRAMS.md).
 
+O inventário de dados pessoais, as medidas técnicas e as decisões institucionais necessárias para a LGPD estão em [docs/LGPD.md](docs/LGPD.md).
+
 Para contribuir, consulte [CONTRIBUTING.md](CONTRIBUTING.md). Assistentes de código devem seguir também [AGENTS.md](AGENTS.md).
 
 ## Execução de desenvolvimento com Docker
