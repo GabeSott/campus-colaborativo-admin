@@ -42,11 +42,15 @@ O JWT tem duração curta, `issuer`, `audience`, `jti` e versão por usuário. O
 
 As operações administrativas e eventos de autenticação alimentam `audit_logs`. Triggers PostgreSQL impedem `UPDATE` e `DELETE`, preservando o histórico mesmo após a exclusão de um usuário. A regra de negócio impede autoexclusão, autodesativação e remoção do último administrador ativo.
 
+O registro de auditoria administrativa participa da transação da operação: uma alteração revertida não deixa um evento de sucesso. Eventos de autenticação usam transação independente para registrar também tentativas malsucedidas.
+
 O perfil existente é `ROLE_ADMIN`; o enum, endpoint e regras permitem incluir novas roles. Rotas do futuro app devem usar perfis próprios e não reutilizar autorização administrativa.
 
 ## Frontend
 
 A aplicação usa componentes standalone e rotas lazy-loaded. `core` concentra autenticação, guarda, interceptor, modelos e API. `shared/crud` implementa comportamento reutilizável, enquanto cada módulo registra sua rota e configuração de domínio.
+
+O CRUD compartilha listagem e formulário entre os cadastros e aplica o padrão de projeto **Strategy** para variar o comportamento por recurso. `CrudPageComponent` seleciona uma implementação de `CrudBehavior` definida em `shared/crud/crud.behavior.ts`: a estratégia padrão atende departamentos, locais e situações; a estratégia de usuários concentra senha opcional na edição, proteção do administrador bootstrap e redefinição de MFA. Essa separação evita condições de recurso espalhadas pelo fluxo comum sem transferir a autorização, que permanece no backend.
 
 O JWT fica em `sessionStorage`, reduzindo persistência entre sessões, e é removido ao receber HTTP 401. A CSP rigorosa continua sendo o principal controle contra roubo do token por XSS. Para cenários de risco mais alto, a evolução recomendada é um BFF com cookie `HttpOnly`, `Secure` e proteção CSRF.
 

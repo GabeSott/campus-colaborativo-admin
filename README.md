@@ -179,6 +179,19 @@ cd backend && mvn test
 cd frontend && npm run build
 ```
 
+O teste de integração da auditoria usa um PostgreSQL temporário via Testcontainers:
+
+```bash
+cd backend && mvn verify -Pintegration
+```
+
+No Docker Desktop 29 com PowerShell, caso o Testcontainers não detecte a API Docker, execute:
+
+```powershell
+$env:DOCKER_HOST='npipe:////./pipe/dockerDesktopLinuxEngine'
+mvn verify -Pintegration '-Dapi.version=1.44'
+```
+
 Verificações adicionais disponíveis:
 
 ```bash
