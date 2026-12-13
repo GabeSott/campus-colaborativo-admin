@@ -26,7 +26,7 @@ public class AuditService {
         this.repository = repository;
     }
 
-    @Transactional(propagation = Propagation.REQUIRES_NEW)
+    @Transactional
     public void record(String action, String entityType, UUID entityId, String details) {
         Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
         AuthenticatedUser principal = authentication != null && authentication.getPrincipal() instanceof AuthenticatedUser user

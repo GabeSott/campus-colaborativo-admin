@@ -17,6 +17,7 @@ import { debounceTime, distinctUntilChanged, finalize } from 'rxjs';
 import { ApiError, Department } from '../../core/models/api.models';
 import { ApiService } from '../../core/services/api.service';
 import { CrudDefinition, CrudField, CrudResource, EntityRow } from './crud.models';
+import { CRUD_BEHAVIORS } from './crud.behavior';
 
 @Component({
   selector: 'app-crud-page',
@@ -106,13 +107,13 @@ import { CrudDefinition, CrudField, CrudResource, EntityRow } from './crud.model
               <ng-container matColumnDef="actions">
                 <th mat-header-cell *matHeaderCellDef class="actions-cell">Ações</th>
                 <td mat-cell *matCellDef="let row" class="actions-cell">
-                  @if (!isProtectedUser(row)) {
+                  @if (behavior.canModify(row)) {
                     <button mat-icon-button type="button" (click)="startEdit(row)" [attr.aria-label]="'Editar ' + rowLabel(row)"><mat-icon>edit</mat-icon></button>
                   }
-                  @if (definition.resource === 'users' && !isProtectedUser(row)) {
+                  @if (behavior.canResetMfa(row)) {
                     <button mat-icon-button type="button" (click)="resetMfa(row)" [attr.aria-label]="'Redefinir MFA de ' + rowLabel(row)"><mat-icon>key</mat-icon></button>
                   }
-                  @if (!isProtectedUser(row)) {
+                  @if (behavior.canModify(row)) {
                     <button mat-icon-button type="button" class="danger" (click)="remove(row)" [attr.aria-label]="'Excluir ' + rowLabel(row)"><mat-icon>delete</mat-icon></button>
                   }
                 </td>
@@ -166,6 +167,7 @@ export class CrudPageComponent {
   readonly loadError = signal(false);
   readonly search = new FormControl('', { nonNullable: true });
   readonly definition = this.createDefinition(this.route.snapshot.data['resource'] as CrudResource);
+  readonly behavior = CRUD_BEHAVIORS[this.definition.resource];
   readonly tableFields = this.definition.fields.filter(field => !field.hideInTable && field.type !== 'password');
   readonly columns = [...this.tableFields.map(field => field.key), 'actions'];
   readonly form: UntypedFormGroup = this.buildForm();
@@ -183,7 +185,7 @@ export class CrudPageComponent {
   startCreate(): void {
     this.editingId.set(null);
     this.form.reset({ active: true, role: 'ROLE_ADMIN' });
-    this.setPasswordRequired(true);
+    this.behavior.configureForm(this.form, true);
     this.editorOpen.set(true);
   }
 
@@ -194,7 +196,7 @@ export class CrudPageComponent {
       values[field.key] = field.type === 'password' ? '' : this.rawValue(row, field.formPath ?? field.key);
     }
     this.form.reset(values);
-    this.setPasswordRequired(false);
+    this.behavior.configureForm(this.form, false);
     this.editorOpen.set(true);
   }
 
@@ -203,18 +205,14 @@ export class CrudPageComponent {
   save(): void {
     if (this.form.invalid) { this.form.markAllAsTouched(); return; }
     this.saving.set(true);
-    const body = { ...this.form.getRawValue() } as Record<string, unknown>;
-    if (this.definition.resource === 'users' && !body['password']) delete body['password'];
+    const body = this.behavior.prepareBody({ ...this.form.getRawValue() } as Record<string, unknown>);
     const id = this.editingId();
     const request = id ? this.api.put<EntityRow>(this.definition.resource, id, body)
       : this.api.post<EntityRow>(this.definition.resource, body);
     request.pipe(finalize(() => this.saving.set(false))).subscribe({
       next: response => {
-        const setupKey = response['mfaSetupKey'];
-        const setupUri = response['mfaOtpAuthUri'];
-        if (typeof setupKey === 'string' && typeof setupUri === 'string') {
-          this.mfaSetup.set({ key: setupKey, uri: setupUri });
-        }
+        const setup = this.behavior.setupFromResponse(response);
+        if (setup) this.mfaSetup.set(setup);
         this.cancel(); this.notify('Registro salvo com sucesso.'); this.load();
       },
       error: error => this.handleError(error)
@@ -230,10 +228,12 @@ export class CrudPageComponent {
   }
 
   resetMfa(row: EntityRow): void {
+    const request = this.behavior.resetMfa(this.api, row);
+    if (!request) return;
     if (!window.confirm('Redefinir o MFA revogará imediatamente todos os tokens deste usuário. Continuar?')) return;
-    this.api.post<{ setupKey: string; otpAuthUri: string }>(`users/${row.id}/mfa/reset`, {}).subscribe({
+    request.subscribe({
       next: setup => {
-        this.mfaSetup.set({ key: setup.setupKey, uri: setup.otpAuthUri });
+        this.mfaSetup.set(setup);
         this.notify('MFA redefinido. Entregue a nova chave ao usuário por canal seguro.');
       },
       error: error => this.handleError(error)
@@ -294,10 +294,6 @@ export class CrudPageComponent {
     });
   }
 
-  isProtectedUser(row: EntityRow): boolean {
-    return this.definition.resource === 'users' && row['bootstrapAdmin'] === true;
-  }
-
   private buildForm(): UntypedFormGroup {
     const controls: Record<string, unknown> = {};
     for (const field of this.definition.fields) {
@@ -309,15 +305,6 @@ export class CrudPageComponent {
       controls[field.key] = [field.type === 'checkbox' ? true : '', validators];
     }
     return this.fb.group(controls);
-  }
-
-  private setPasswordRequired(required: boolean): void {
-    const control = this.form.get('password');
-    if (!control) return;
-    const validators = [Validators.minLength(12), Validators.maxLength(72)];
-    if (required) validators.push(Validators.required);
-    control.setValidators(validators);
-    control.updateValueAndValidity();
   }
 
   private rawValue(row: EntityRow, path: string): unknown {
