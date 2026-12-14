@@ -2,6 +2,7 @@ package br.edu.ifam.campusparticipativo.service;
 
 import br.edu.ifam.campusparticipativo.dto.AuthDtos;
 import br.edu.ifam.campusparticipativo.entity.User;
+import br.edu.ifam.campusparticipativo.entity.Role;
 import br.edu.ifam.campusparticipativo.repository.UserRepository;
 import br.edu.ifam.campusparticipativo.security.AuthenticatedUser;
 import br.edu.ifam.campusparticipativo.security.JwtService;
@@ -42,7 +43,8 @@ public class AuthService {
         try {
             authenticationManager.authenticate(new UsernamePasswordAuthenticationToken(email, request.password()));
             User user = userRepository.findByEmailIgnoreCase(email).orElseThrow(() -> new BadCredentialsException("Credenciais inválidas"));
-            if (!user.isMfaEnabled() || !mfaService.verifyEncrypted(user.getMfaSecretEncrypted(), request.mfaCode())) {
+            if (user.getRole() != Role.ROLE_ADMIN || !user.isMfaEnabled()
+                    || !mfaService.verifyEncrypted(user.getMfaSecretEncrypted(), request.mfaCode())) {
                 throw new BadCredentialsException("Credenciais inválidas");
             }
             loginProtection.recordSuccess(email);

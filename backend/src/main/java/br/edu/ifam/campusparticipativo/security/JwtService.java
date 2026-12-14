@@ -29,7 +29,7 @@ public class JwtService {
                 || secret.toLowerCase().contains("substitua")) {
             throw new IllegalStateException("JWT_SECRET deve ser aleatório e ter ao menos 32 bytes");
         }
-        if (expirationMinutes < 1 || expirationMinutes > 30) throw new IllegalStateException("JWT deve expirar entre 1 e 30 minutos");
+        if (expirationMinutes < 1 || expirationMinutes > 1440) throw new IllegalStateException("JWT deve expirar entre 1 minuto e 1 dia");
         this.key = Keys.hmacShaKeyFor(secret.getBytes(StandardCharsets.UTF_8));
         this.expirationMinutes = expirationMinutes;
         this.issuer = issuer;

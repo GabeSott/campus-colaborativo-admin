@@ -8,10 +8,10 @@ O aplicativo móvel completo de registro de ocorrências ainda não faz parte do
 
 ## Funcionalidades
 
-- Autenticação por senha, MFA/TOTP e JWT revogável, com autorização por perfil (`ROLE_ADMIN`);
+- Autenticação administrativa por senha e MFA/TOTP, com JWT revogável de até 1 dia;
 - CRUD de usuários, departamentos, locais e situações de desperdício;
 - proteção do administrador bootstrap contra edição, remoção e reset de MFA;
-- permissões extensíveis a novas roles;
+- perfis `ROLE_ADMIN` (painel web) e `ROLE_USER` (cadastro para o app de ocorrências, sem acesso ao painel);
 - estrutura de ocorrências e interações para integração com o app móvel;
 - endpoint autenticado para registrar ocorrências;
 - views PostgreSQL e consultas REST para análise;
@@ -129,7 +129,7 @@ Prefixo: `/api/v1`.
 | `POST /analytics/metabase/token` | Token de curta duração para o dashboard do status solicitado |
 | `POST /occurrences` | Registrar nova ocorrência autenticada |
 
-Exceto login, todas as rotas exigem `Authorization: Bearer <token>` e `ROLE_ADMIN`. Listagens aceitam `page` (iniciando em 0) e `size` (de 1 a 100) e retornam `content`, `totalElements` e dados da página. Departamentos, locais, situações e usuários também aceitam `search` para buscar em todos os registros antes da paginação. A busca cobre sigla e nome de departamento; nome do local e sigla do departamento; nome e categoria da situação; nome, e-mail, cargo e sigla do departamento do usuário.
+Exceto login, todas as rotas atuais exigem `Authorization: Bearer <token>` e `ROLE_ADMIN`. O perfil `ROLE_USER` pode ser cadastrado por administradores, mas não recebe token no login deste módulo. Credenciais inválidas e perfil sem acesso ao painel recebem a mesma resposta genérica. Listagens aceitam `page` (iniciando em 0) e `size` (de 1 a 100) e retornam `content`, `totalElements` e dados da página. Departamentos, locais, situações e usuários também aceitam `search` para buscar em todos os registros antes da paginação. A busca cobre sigla e nome de departamento; nome do local e sigla do departamento; nome e categoria da situação; nome, e-mail, cargo e sigla do departamento do usuário.
 
 Os cadastros exibem 20, 50 ou 100 registros por página. Os seletores dos formulários percorrem todas as páginas dos catálogos para incluir opções além das primeiras 100.
 

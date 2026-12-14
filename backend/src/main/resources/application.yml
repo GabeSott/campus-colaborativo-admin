@@ -51,7 +51,7 @@ springdoc:
 app:
   jwt:
     secret: ${JWT_SECRET}
-    expiration-minutes: ${JWT_EXPIRATION_MINUTES:15}
+    expiration-minutes: ${JWT_EXPIRATION_MINUTES:1440}
     issuer: ${JWT_ISSUER:campus-participativo-admin}
     audience: ${JWT_AUDIENCE:campus-participativo-web}
   mfa:

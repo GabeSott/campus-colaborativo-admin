@@ -243,7 +243,7 @@ export class CrudPageComponent {
   display(row: EntityRow, field: CrudField): string {
     const value = this.rawValue(row, field.tablePath ?? field.key);
     if (field.type === 'checkbox') return value ? 'Sim' : 'Não';
-    if (field.key === 'role') return value === 'ROLE_ADMIN' ? 'Administrador' : String(value ?? '');
+    if (field.key === 'role') return value === 'ROLE_ADMIN' ? 'Administrador' : value === 'ROLE_USER' ? 'Usuário do app' : String(value ?? '');
     return String(value ?? '—');
   }
 
@@ -341,7 +341,7 @@ export class CrudPageComponent {
         { key: 'email', label: 'E-mail', type: 'email', required: true, maxLength: 254 },
         { key: 'position', label: 'Cargo', type: 'text', required: true, maxLength: 100 },
         { key: 'departmentId', label: 'Departamento', type: 'select', tablePath: 'department.acronym', formPath: 'department.id', options: [] },
-        { key: 'role', label: 'Permissão', type: 'select', required: true, options: [{ value: 'ROLE_ADMIN', label: 'Administrador' }] },
+        { key: 'role', label: 'Permissão', type: 'select', required: true, options: [{ value: 'ROLE_ADMIN', label: 'Administrador' }, { value: 'ROLE_USER', label: 'Usuário do app' }] },
         { key: 'password', label: 'Senha', type: 'password', requiredOnCreate: true, maxLength: 72, hideInTable: true },
         { key: 'active', label: 'Ativo', type: 'checkbox' }
       ] }

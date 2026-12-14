@@ -38,13 +38,13 @@ Exclusões usam `RESTRICT` para dados organizacionais referenciados. Interaçõe
 
 O login autentica por e-mail, senha BCrypt e TOTP. Falhas recebem atraso progressivo e bloqueio temporário por conta e IP; o Nginx adiciona rate limiting de borda. O segredo TOTP é cifrado com AES-GCM e sua chave não fica no banco.
 
-O JWT tem duração curta, `issuer`, `audience`, `jti` e versão por usuário. O filtro valida assinatura, claims, expiração, usuário ativo, versão e permissões atuais carregadas do banco a cada requisição. Logout, redefinição MFA, troca de senha, e-mail, perfil ou estado incrementam a versão e invalidam tokens anteriores.
+O JWT administrativo expira após 1 dia por padrão (configurável até 1440 minutos), com `issuer`, `audience`, `jti` e versão por usuário. O filtro valida assinatura, claims, expiração, usuário ativo, versão e permissões atuais carregadas do banco a cada requisição. Logout, redefinição MFA, troca de senha, e-mail, perfil ou estado incrementam a versão e invalidam tokens anteriores.
 
 As operações administrativas e eventos de autenticação alimentam `audit_logs`. Triggers PostgreSQL impedem `UPDATE` e `DELETE`, preservando o histórico mesmo após a exclusão de um usuário. A regra de negócio impede autoexclusão, autodesativação e remoção do último administrador ativo.
 
 O registro de auditoria administrativa participa da transação da operação: uma alteração revertida não deixa um evento de sucesso. Eventos de autenticação usam transação independente para registrar também tentativas malsucedidas.
 
-O perfil existente é `ROLE_ADMIN`; o enum, endpoint e regras permitem incluir novas roles. Rotas do futuro app devem usar perfis próprios e não reutilizar autorização administrativa.
+Os perfis são `ROLE_ADMIN` e `ROLE_USER`. Só administradores podem entrar no painel e usar a API atual. `ROLE_USER` identifica contas do futuro app de ocorrências; mesmo com senha e MFA válidos, o login administrativo devolve a mesma falha genérica de credenciais. A migração V5 amplia a constraint do banco sem alterar migrações já aplicadas. Rotas do futuro app devem usar autorização própria.
 
 ## Frontend
 
