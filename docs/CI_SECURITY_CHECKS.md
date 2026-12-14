@@ -12,6 +12,6 @@ Após configurar a chave, execute novamente o workflow. Uma falha por CVSS igual
 
 ## DAST: pilha isolada
 
-O Compose exige senha do banco do Metabase e duas chaves do Metabase mesmo quando o scan usa apenas PostgreSQL, backend e frontend. O job gera esses valores temporários para cada execução e os disponibiliza também ao passo de limpeza. Antes do ZAP, aguarda a página `/login` responder por HTTP. As credenciais de teste não servem para produção.
+O Compose exige senha do banco do Metabase e duas chaves do Metabase mesmo quando o scan usa apenas PostgreSQL, backend e frontend. O job gera esses valores temporários para cada execução e os disponibiliza também ao passo de limpeza. O scan usa as imagens de produção e o arquivo `.github/compose.dast.yml` expõe o frontend apenas em `127.0.0.1:8081`. Antes do ZAP, aguarda a página `/login` responder por HTTP. As credenciais de teste não servem para produção.
 
-Para validar apenas a interpolação local, defina as variáveis obrigatórias de teste e execute `docker compose -f docker-compose.yml -f docker-compose.dev.yml config --quiet`. O baseline completo depende de Docker e ocorre no runner do GitHub após a alteração ser enviada.
+Para validar apenas a interpolação local, defina as variáveis obrigatórias de teste e execute `docker compose -f docker-compose.yml -f .github/compose.dast.yml config --quiet`. O baseline completo depende de Docker e ocorre no runner do GitHub após a alteração ser enviada.

@@ -103,9 +103,9 @@ jobs:
           } >> "$GITHUB_ENV"
       - name: Start isolated stack
         run: |
-          if ! docker compose -f docker-compose.yml -f docker-compose.dev.yml up --build -d --wait postgres backend frontend; then
-            docker compose -f docker-compose.yml -f docker-compose.dev.yml ps -a
-            docker compose -f docker-compose.yml -f docker-compose.dev.yml logs --tail=150 postgres backend frontend
+          if ! docker compose -f docker-compose.yml -f .github/compose.dast.yml up --build -d --wait postgres backend frontend; then
+            docker compose -f docker-compose.yml -f .github/compose.dast.yml ps -a
+            docker compose -f docker-compose.yml -f .github/compose.dast.yml logs --tail=150 postgres backend frontend
             exit 1
           fi
       - name: Wait for frontend
@@ -117,7 +117,7 @@ jobs:
             echo "Aguardando frontend: tentativa $attempt/36"
             sleep 5
           done
-          docker compose -f docker-compose.yml -f docker-compose.dev.yml logs --tail=50 frontend backend
+          docker compose -f docker-compose.yml -f .github/compose.dast.yml logs --tail=50 frontend backend
           exit 1
       - name: OWASP ZAP baseline
         run: >-
@@ -132,4 +132,4 @@ jobs:
           path: zap-report.html
       - name: Stop stack
         if: always()
-        run: docker compose -f docker-compose.yml -f docker-compose.dev.yml down -v --remove-orphans
+        run: docker compose -f docker-compose.yml -f .github/compose.dast.yml down -v --remove-orphans
