@@ -12,6 +12,9 @@ permissions:
 jobs:
   backend:
     runs-on: ubuntu-latest
+    concurrency:
+      group: nvd-${{ github.repository }}
+      cancel-in-progress: false
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-java@v4
@@ -19,18 +22,43 @@ jobs:
           distribution: temurin
           java-version: '21'
           cache: maven
-      - name: Tests, SCA and backend SBOM
+      - name: Tests and backend SBOM
+        working-directory: backend
+        run: mvn -B verify -Psecurity -Ddependency-check.skip=true
+      - name: Require NVD API key
+        id: nvd-key
+        env:
+          NVD_API_KEY: ${{ secrets.NVD_API_KEY }}
+        run: |
+          if [ -z "$NVD_API_KEY" ]; then
+            echo '::error::Configure o secret NVD_API_KEY no repositório para executar o Dependency-Check.'
+            exit 1
+          fi
+      - name: Cache date
+        id: cache-date
+        run: echo "date=$(date -u +%Y-%m-%d)" >> "$GITHUB_OUTPUT"
+      - uses: actions/cache/restore@v4
+        with:
+          path: ~/.m2/repository/org/owasp/dependency-check-data
+          key: nvd-${{ runner.os }}-v12-${{ steps.cache-date.outputs.date }}
+          restore-keys: nvd-${{ runner.os }}-v12-
+      - name: Check backend dependencies
         working-directory: backend
         env:
           NVD_API_KEY: ${{ secrets.NVD_API_KEY }}
-        run: mvn -B verify -Psecurity -DnvdApiKey="$NVD_API_KEY"
+        run: mvn -B -Psecurity org.owasp:dependency-check-maven:12.2.2:check
+      - uses: actions/cache/save@v4
+        if: always() && steps.nvd-key.outcome == 'success' && steps.cache-date.outcome == 'success'
+        with:
+          path: ~/.m2/repository/org/owasp/dependency-check-data
+          key: nvd-${{ runner.os }}-v12-${{ steps.cache-date.outputs.date }}
       - uses: actions/upload-artifact@v4
         if: always()
         with:
           name: backend-security-reports
           path: |
             backend/target/dependency-check-report.*
-            backend/target/bom.*
+            backend/target/classes/META-INF/sbom/*.cdx.json
 
   frontend:
     runs-on: ubuntu-latest
@@ -57,17 +85,40 @@ jobs:
 
   dast:
     runs-on: ubuntu-latest
+    env:
+      DB_PASSWORD: ci-database-password-not-for-production
+      JWT_SECRET: ci-jwt-secret-not-for-production-at-least-32-bytes
+      MFA_ENCRYPTION_KEY: ci-mfa-encryption-key-not-for-production-32-bytes
+      ADMIN_INITIAL_EMAIL: admin@ci.invalid
+      ADMIN_INITIAL_PASSWORD: CI-Admin-Password-2026!
+      ADMIN_INITIAL_MFA_SECRET: JBSWY3DPEHPK3PXPJBSWY3DPEHPK3PXP
     steps:
       - uses: actions/checkout@v4
+      - name: Prepare isolated Metabase secrets
+        run: |
+          {
+            echo "METABASE_DB_PASSWORD=$(openssl rand -hex 24)"
+            echo "METABASE_SESSION_SECRET_KEY=$(openssl rand -base64 32)"
+            echo "METABASE_ENCRYPTION_SECRET_KEY=$(openssl rand -base64 32)"
+          } >> "$GITHUB_ENV"
       - name: Start isolated stack
-        env:
-          DB_PASSWORD: ci-database-password-not-for-production
-          JWT_SECRET: ci-jwt-secret-not-for-production-at-least-32-bytes
-          MFA_ENCRYPTION_KEY: ci-mfa-encryption-key-not-for-production-32-bytes
-          ADMIN_INITIAL_EMAIL: admin@ci.invalid
-          ADMIN_INITIAL_PASSWORD: CI-Admin-Password-2026!
-          ADMIN_INITIAL_MFA_SECRET: JBSWY3DPEHPK3PXPJBSWY3DPEHPK3PXP
-        run: docker compose -f docker-compose.yml -f docker-compose.dev.yml up --build -d --wait
+        run: |
+          if ! docker compose -f docker-compose.yml -f .github/compose.dast.yml up --build -d --wait postgres backend frontend; then
+            docker compose -f docker-compose.yml -f .github/compose.dast.yml ps -a
+            docker compose -f docker-compose.yml -f .github/compose.dast.yml logs --tail=150 postgres backend frontend
+            exit 1
+          fi
+      - name: Wait for frontend
+        run: |
+          for attempt in {1..36}; do
+            if curl --fail --silent --show-error http://127.0.0.1:8081/login > /dev/null; then
+              exit 0
+            fi
+            echo "Aguardando frontend: tentativa $attempt/36"
+            sleep 5
+          done
+          docker compose -f docker-compose.yml -f .github/compose.dast.yml logs --tail=50 frontend backend
+          exit 1
       - name: OWASP ZAP baseline
         run: >-
           docker run --rm --network host
@@ -81,4 +132,4 @@ jobs:
           path: zap-report.html
       - name: Stop stack
         if: always()
-        run: docker compose -f docker-compose.yml -f docker-compose.dev.yml down -v --remove-orphans
+        run: docker compose -f docker-compose.yml -f .github/compose.dast.yml down -v --remove-orphans

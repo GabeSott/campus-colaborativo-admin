@@ -143,6 +143,7 @@
                         <version>12.2.2</version>
                         <configuration>
                             <failBuildOnCVSS>7</failBuildOnCVSS>
+                            <nvdApiKeyEnvironmentVariable>NVD_API_KEY</nvdApiKeyEnvironmentVariable>
                             <formats>
                                 <format>HTML</format>
                                 <format>JSON</format>
