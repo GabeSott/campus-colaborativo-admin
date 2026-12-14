@@ -102,7 +102,12 @@ jobs:
             echo "METABASE_ENCRYPTION_SECRET_KEY=$(openssl rand -base64 32)"
           } >> "$GITHUB_ENV"
       - name: Start isolated stack
-        run: docker compose -f docker-compose.yml -f docker-compose.dev.yml up --build -d --wait postgres backend frontend
+        run: |
+          if ! docker compose -f docker-compose.yml -f docker-compose.dev.yml up --build -d --wait postgres backend frontend; then
+            docker compose -f docker-compose.yml -f docker-compose.dev.yml ps -a
+            docker compose -f docker-compose.yml -f docker-compose.dev.yml logs --tail=150 postgres backend frontend
+            exit 1
+          fi
       - name: Wait for frontend
         run: |
           for attempt in {1..36}; do
