@@ -50,7 +50,7 @@ public class GlobalExceptionHandler {
 
     @ExceptionHandler(AuthenticationException.class)
     ResponseEntity<ApiError> authentication(AuthenticationException exception, HttpServletRequest request) {
-        return response(HttpStatus.UNAUTHORIZED, "E-mail ou senha inválidos", request, null);
+        return response(HttpStatus.UNAUTHORIZED, "Não foi possível autenticar", request, null);
     }
 
     @ExceptionHandler(TooManyRequestsException.class)

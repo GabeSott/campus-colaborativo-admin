@@ -20,7 +20,7 @@ export interface UserIdentity {
   id: string;
   name: string;
   email: string;
-  role: 'ROLE_ADMIN';
+  role: 'ROLE_ADMIN' | 'ROLE_USER';
 }
 
 export interface LoginResponse {

@@ -1,0 +1,2 @@
+ALTER TABLE users DROP CONSTRAINT ck_user_role;
+ALTER TABLE users ADD CONSTRAINT ck_user_role CHECK (role IN ('ROLE_ADMIN', 'ROLE_USER'));

@@ -89,6 +89,18 @@ class UserServiceTest {
     }
 
     @Test
+    void lastActiveAdminCannotBeChangedToAppUser() {
+        User user = user();
+        when(repository.findById(user.getId())).thenReturn(java.util.Optional.of(user));
+        when(repository.countByRoleAndActiveTrue(Role.ROLE_ADMIN)).thenReturn(1L);
+
+        assertThatThrownBy(() -> service.update(user.getId(),
+                new UserDtos.UpdateRequest("Admin", "admin@example.org", "Gestor", null,
+                        Role.ROLE_USER, null, true))).isInstanceOf(BusinessException.class);
+        assertThat(user.getRole()).isEqualTo(Role.ROLE_ADMIN);
+    }
+
+    @Test
     void currentUserCannotDeactivateOrDeleteSelf() {
         User user = user();
         SecurityContextHolder.getContext().setAuthentication(

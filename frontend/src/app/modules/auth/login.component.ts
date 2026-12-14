@@ -16,7 +16,9 @@ import { AuthService } from '../../core/auth/auth.service';
   template: `
     <main class="login-page">
       <section class="context">
-        <div class="logo"><mat-icon>bolt</mat-icon></div>
+        <div class="logo" aria-hidden="true">
+          <svg viewBox="0 0 24 24" focusable="false"><path d="M13 2 3 14h7l-1 8 12-12h-7l-1-8Z" /></svg>
+        </div>
         <p class="eyebrow">Campus Participativo</p>
         <h1>Informação para reduzir o desperdício de energia.</h1>
         <p>Configure o contexto institucional e acompanhe indicadores gerenciais em um único ambiente.</p>
@@ -56,6 +58,7 @@ import { AuthService } from '../../core/auth/auth.service';
     .login-page { min-height: 100vh; display: grid; grid-template-columns: 1.2fr minmax(320px, .8fr); align-items: center; gap: clamp(24px, 6vw, 96px); padding: clamp(24px, 6vw, 96px); background: var(--surface); }
     .context { max-width: 650px; }
     .logo { width: 58px; height: 58px; display: grid; place-items: center; border-radius: 16px; background: var(--brand); color: white; }
+    .logo svg { width: 32px; height: 32px; fill: currentColor; }
     .eyebrow { color: var(--brand); text-transform: uppercase; letter-spacing: .1em; font-weight: 700; margin-top: 28px; }
     h1 { font-size: clamp(2.4rem, 5vw, 4.7rem); line-height: 1.02; letter-spacing: -.04em; margin: 12px 0 24px; }
     .context > p:last-child { max-width: 560px; font-size: 1.1rem; line-height: 1.6; color: var(--text-muted); }
@@ -100,7 +103,7 @@ export class LoginComponent {
         ? 'Muitas tentativas. Aguarde antes de tentar novamente.'
         : response.status === 0 || response.status >= 500
           ? 'Não foi possível conectar ao serviço. Tente novamente em instantes.'
-          : 'E-mail, senha ou código do autenticador inválidos.')
+          : 'Não foi possível entrar. Verifique os dados informados.')
     });
   }
 }

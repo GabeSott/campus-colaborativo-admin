@@ -19,7 +19,9 @@ import { AuthService } from '../core/auth/auth.service';
     <mat-sidenav-container class="shell">
       <mat-sidenav #drawer class="sidenav" [mode]="compact() ? 'over' : 'side'" [opened]="!compact()" aria-label="Menu principal">
         <div class="brand">
-          <div class="brand-mark"><mat-icon>bolt</mat-icon></div>
+          <div class="brand-mark" aria-hidden="true">
+            <svg viewBox="0 0 24 24" focusable="false"><path d="M13 2 3 14h7l-1 8 12-12h-7l-1-8Z" /></svg>
+          </div>
           <div><strong>Campus Participativo</strong><small>Administrativo</small></div>
         </div>
         <mat-nav-list aria-label="Navegação principal">
@@ -48,7 +50,8 @@ import { AuthService } from '../core/auth/auth.service';
     .shell { min-height: 100vh; }
     .sidenav { width: 260px; border-right: 1px solid var(--border); background: #fff; }
     .brand { height: 78px; display: flex; align-items: center; gap: 12px; padding: 16px; color: var(--brand-dark); }
-    .brand-mark { width: 42px; height: 42px; display: grid; place-items: center; border-radius: 12px; color: white; background: var(--brand); }
+    .brand-mark { flex: 0 0 42px; width: 42px; height: 42px; display: grid; place-items: center; border-radius: 12px; color: white; background: var(--brand); }
+    .brand-mark svg { display: block; width: 24px; height: 24px; fill: currentColor; }
     .brand strong, .brand small { display: block; }
     .brand small { margin-top: 2px; color: var(--text-muted); }
     .toolbar { position: sticky; top: 0; z-index: 10; border-bottom: 1px solid var(--border); background: rgba(255, 255, 255, .95); }

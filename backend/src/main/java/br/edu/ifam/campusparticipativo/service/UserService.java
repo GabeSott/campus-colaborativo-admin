@@ -83,7 +83,9 @@ public class UserService {
         if (entity.getId().equals(currentUserId()) && !request.active()) {
             throw new BusinessException("Não é permitido desativar o próprio usuário");
         }
-        if (entity.isActive() && !request.active() && repository.countByRoleAndActiveTrue(Role.ROLE_ADMIN) <= 1) {
+        if (entity.isActive() && entity.getRole() == Role.ROLE_ADMIN
+                && (request.role() != Role.ROLE_ADMIN || !request.active())
+                && repository.countByRoleAndActiveTrue(Role.ROLE_ADMIN) <= 1) {
             throw new BusinessException("Não é permitido desativar o último administrador ativo");
         }
         boolean revoke = !entity.getEmail().equalsIgnoreCase(email)
