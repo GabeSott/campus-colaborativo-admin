@@ -14,12 +14,15 @@ export class AuthService {
   private readonly http = inject(HttpClient);
   private readonly router = inject(Router);
   private readonly session = signal<Session | null>(this.restore());
+  private expirationTimer: ReturnType<typeof setTimeout> | null = null;
 
   readonly user = computed(() => this.session()?.user ?? null);
-  readonly authenticated = computed(() => {
+  readonly authenticated = (): boolean => {
     const value = this.session();
     return value !== null && Date.parse(value.expiresAt) > Date.now();
-  });
+  };
+
+  constructor() { this.scheduleExpiration(this.session()); }
 
   login(email: string, password: string, mfaCode: string): Observable<LoginResponse> {
     return this.http.post<LoginResponse>(`${environment.apiUrl}/auth/login`, { email, password, mfaCode }).pipe(
@@ -27,6 +30,7 @@ export class AuthService {
         const value: Session = { accessToken: response.accessToken, expiresAt: response.expiresAt, user: response.user };
         sessionStorage.setItem(SESSION_KEY, JSON.stringify(value));
         this.session.set(value);
+        this.scheduleExpiration(value);
       })
     );
   }
@@ -43,9 +47,28 @@ export class AuthService {
   handleUnauthorized(): void { this.clearSession(); }
 
   private clearSession(): void {
+    if (this.expirationTimer !== null) clearTimeout(this.expirationTimer);
+    this.expirationTimer = null;
     sessionStorage.removeItem(SESSION_KEY);
     this.session.set(null);
     void this.router.navigate(['/login']);
+  }
+
+  private scheduleExpiration(value: Session | null): void {
+    if (this.expirationTimer !== null) clearTimeout(this.expirationTimer);
+    this.expirationTimer = null;
+    if (!value) return;
+
+    const remaining = Date.parse(value.expiresAt) - Date.now();
+    if (remaining <= 0) { this.clearSession(); return; }
+    this.expirationTimer = setTimeout(() => {
+      if (this.session() !== value) return;
+      if (Date.parse(value.expiresAt) > Date.now()) {
+        this.scheduleExpiration(value);
+      } else {
+        this.clearSession();
+      }
+    }, Math.min(remaining, 2_147_483_647));
   }
 
   private restore(): Session | null {
@@ -53,7 +76,7 @@ export class AuthService {
       const raw = sessionStorage.getItem(SESSION_KEY);
       if (!raw) return null;
       const value = JSON.parse(raw) as Session;
-      if (Date.parse(value.expiresAt) <= Date.now()) {
+      if (!Number.isFinite(Date.parse(value.expiresAt)) || Date.parse(value.expiresAt) <= Date.now()) {
         sessionStorage.removeItem(SESSION_KEY);
         return null;
       }
