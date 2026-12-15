@@ -110,6 +110,9 @@ public class UserService {
                 && repository.countByRoleAndActiveTrue(Role.ROLE_ADMIN) <= 1) {
             throw new BusinessException("Não é permitido excluir o último administrador ativo");
         }
+        if (repository.hasOccurrenceInteractions(id)) {
+            throw new BusinessException("Usuário com interações em ocorrências não pode ser excluído; desative-o");
+        }
         repository.delete(entity);
         repository.flush();
         auditService.record("DELETE", "USER", entity.getId(), null);

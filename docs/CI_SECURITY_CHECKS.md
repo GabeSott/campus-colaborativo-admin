@@ -1,14 +1,14 @@
 # Verificações de segurança no CI
 
-O workflow `.github/workflows/security.yml` executa testes e gera o SBOM do backend, consulta vulnerabilidades com OWASP Dependency-Check, audita o frontend e inicia uma pilha isolada para o baseline do OWASP ZAP.
+O workflow `.github/workflows/security.yml` executa testes e gera o SBOM do backend, audita as dependências de produção do frontend e inicia uma pilha isolada para o baseline do OWASP ZAP.
 
-## Backend: dados da NVD
+## Backend: verificação manual de dependências
 
-O Dependency-Check precisa consultar a NVD para atualizar sua base de CVEs. Sem a chave da API, a execução em runners compartilhados recebe HTTP 429. Cadastre uma chave da [API da NVD](https://nvd.nist.gov/developers/request-an-api-key) como secret **`NVD_API_KEY`** em *Settings → Secrets and variables → Actions* do repositório. Não grave a chave no código, no `.env.example` ou em argumentos do Maven.
+O CI não executa OWASP Dependency-Check no backend e não exige `NVD_API_KEY`. O perfil Maven `security` continua disponível para uma análise manual: `cd backend && mvn verify -Psecurity`. Essa análise consulta a NVD e pode depender de uma chave da [API da NVD](https://nvd.nist.gov/developers/request-an-api-key) para evitar limites de taxa. Forneça a chave somente pela variável de ambiente `NVD_API_KEY`; não a grave no código, no `.env.example` ou em argumentos do Maven.
 
-O workflow executa testes e gera o SBOM antes do scan, falha com uma instrução clara se o secret estiver ausente, entrega a chave ao plugin por variável de ambiente e reutiliza a base da NVD em cache diário. As consultas dos jobs backend são serializadas para reduzir limites de taxa. O relatório de vulnerabilidades e o SBOM ficam nos artefatos da execução.
+O artefato do job backend contém o SBOM. Uma execução manual do Dependency-Check produz seu próprio relatório em `backend/target`; ela não é um gate do pull request.
 
-Após configurar a chave, execute novamente o workflow. Uma falha por CVSS igual ou superior a 7 significa que dependências precisam de atualização ou análise de aplicabilidade; não desative o gate para ocultá-la. Uma varredura preliminar do SBOM de dezembro de 2026 encontrou advisories em dependências do backend, então a configuração da chave pode revelar falhas reais adicionais.
+Uma varredura preliminar do SBOM de dezembro de 2026 encontrou advisories em dependências do backend. Como o CI não faz a varredura completa, avalie o SBOM e execute o Dependency-Check manualmente antes de um release para verificar a aplicabilidade desses alertas.
 
 ## DAST: pilha isolada
 

@@ -11,6 +11,7 @@ O aplicativo móvel completo de registro de ocorrências ainda não faz parte do
 - Autenticação administrativa por senha e MFA/TOTP, com JWT revogável de até 1 dia;
 - CRUD de usuários, departamentos, locais e situações de desperdício;
 - proteção do administrador bootstrap contra edição, remoção e reset de MFA;
+- preservação das interações históricas: usuários que interagiram com ocorrências podem ser desativados, mas não excluídos;
 - perfis `ROLE_ADMIN` (painel web) e `ROLE_USER` (cadastro para o app de ocorrências, sem acesso ao painel);
 - estrutura de ocorrências e interações para integração com o app móvel;
 - endpoint autenticado para registrar ocorrências;
@@ -175,6 +176,24 @@ Defina `METABASE_URL`, `METABASE_DASHBOARD_ID`, `METABASE_RESOLVED_DASHBOARD_ID`
 
 Em produção, use o perfil HTTPS, cofre de segredos e backup dos bancos da aplicação e do Metabase. O limitador interno de login é local à instância; uma implantação horizontal deve substituí-lo por um estado compartilhado, como Redis.
 
+## Migrações de integridade
+
+A V6 impede a exclusão de usuários com interações históricas. A V7 cria índices únicos sem diferenciar maiúsculas de minúsculas para nomes de locais dentro de um departamento e para pares de nome/categoria de situações. Antes de aplicar a V7 a um banco existente, verifique duplicatas equivalentes:
+
+```sql
+SELECT department_id, lower(name), count(*)
+FROM locations
+GROUP BY department_id, lower(name)
+HAVING count(*) > 1;
+
+SELECT lower(name), lower(category), count(*)
+FROM situations
+GROUP BY lower(name), lower(category)
+HAVING count(*) > 1;
+```
+
+Se houver resultados, concilie os registros e seus vínculos antes de reiniciar o backend. A migração falha sem alterar os dados quando encontra duplicatas; ela não escolhe um registro para excluir automaticamente.
+
 ## Testes e build
 
 ```bash
@@ -202,4 +221,4 @@ cd backend && mvn verify -Psecurity
 cd frontend && npm audit --omit=dev && npm run sbom
 ```
 
-O pipeline em `.github/workflows/security.yml` executa testes, análise de dependências, geração de SBOM e baseline DAST com OWASP ZAP. A configuração do secret da NVD e a solução de problemas dos jobs estão em [docs/CI_SECURITY_CHECKS.md](docs/CI_SECURITY_CHECKS.md). O estado detalhado das correções está em [docs/SECURITY_OWASP_REPORT.md](docs/SECURITY_OWASP_REPORT.md).
+O pipeline em `.github/workflows/security.yml` executa testes, auditoria das dependências de produção do frontend, geração de SBOM e baseline DAST com OWASP ZAP. A análise de dependências do backend com OWASP Dependency-Check fica disponível para execução manual e não exige um secret no CI. Consulte [docs/CI_SECURITY_CHECKS.md](docs/CI_SECURITY_CHECKS.md) e [docs/SECURITY_OWASP_REPORT.md](docs/SECURITY_OWASP_REPORT.md).

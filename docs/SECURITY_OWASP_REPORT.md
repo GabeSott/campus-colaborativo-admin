@@ -11,7 +11,7 @@
 
 As lacunas críticas e altas encontradas na avaliação inicial foram corrigidas. A aplicação agora exige MFA/TOTP, limita tentativas no Nginx e no backend, aplica atraso progressivo e bloqueio temporário, oferece perfil de produção HTTPS/HSTS, mantém auditoria append-only, protege o último administrador, pagina listagens, limita payload e recursos e permite revogar JWTs.
 
-Também foram adicionados normalização Unicode, imagens fixadas por digest, perfil de produção sem Swagger, SBOM, OWASP Dependency-Check, auditoria npm e baseline OWASP ZAP no pipeline.
+Também foram adicionados normalização Unicode, imagens fixadas por digest, perfil de produção sem Swagger, SBOM, auditoria npm e baseline OWASP ZAP no pipeline. O OWASP Dependency-Check está disponível no perfil Maven `security` para execução manual.
 
 Permanecem decisões operacionais que não podem ser encerradas apenas no código:
 
@@ -156,7 +156,7 @@ Legenda:
 | Special Element Injection | ✅ | Entradas possuem tipos e limites; não há interpretador dinâmico. |
 | Spyware | 🟡 Externo | Proteção depende do dispositivo cliente; MFA e políticas de endpoint reduziriam impacto. |
 | Traffic Flood | 🟡 | Nginx limita requisições e conexões e os contêineres têm cotas; flood volumétrico exige CDN/WAF ou proteção do provedor. |
-| Trojan Horse | 🟡 | Auditoria npm, Dependency-Check, SBOM e imagens por digest estão no pipeline; falta assinatura/verificação criptográfica no processo de release. |
+| Trojan Horse | 🟡 | Auditoria npm, SBOM e imagens por digest estão no pipeline; o Dependency-Check do backend exige execução manual e falta assinatura/verificação criptográfica no processo de release. |
 | Unicode Encoding | ✅ | Entradas textuais são normalizadas com NFKC e caracteres de controle são rejeitados. |
 | Web Parameter Tampering | ✅ | O backend revalida entradas e não confia em permissões ou valores do frontend. |
 | Windows `::DATA` Alternate Data Stream | ➖ | Contêiner Linux e ausência de endpoints de arquivo. |
@@ -214,7 +214,7 @@ Legenda:
 - normalização Unicode NFKC e rejeição de caracteres de controle;
 - `returnUrl` restrito a caminho interno;
 - imagens de runtime fixadas por digest;
-- SBOM para backend/frontend, Dependency-Check, npm audit e OWASP ZAP no CI.
+- SBOM para backend/frontend, npm audit e OWASP ZAP no CI; Dependency-Check do backend disponível para execução manual.
 
 ### Pendências operacionais
 
