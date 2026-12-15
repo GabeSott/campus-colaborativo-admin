@@ -101,6 +101,30 @@ class UserServiceTest {
     }
 
     @Test
+    void userWithOccurrenceInteractionsCannotBeDeleted() {
+        User user = user();
+        when(repository.findById(user.getId())).thenReturn(java.util.Optional.of(user));
+        when(repository.countByRoleAndActiveTrue(Role.ROLE_ADMIN)).thenReturn(2L);
+        when(repository.hasOccurrenceInteractions(user.getId())).thenReturn(true);
+
+        assertThatThrownBy(() -> service.delete(user.getId()))
+                .isInstanceOf(BusinessException.class)
+                .hasMessageContaining("desative-o");
+        verify(repository, never()).delete(any(User.class));
+    }
+
+    @Test
+    void userWithOccurrenceInteractionsCanBeDeactivated() {
+        User user = user();
+        when(repository.findById(user.getId())).thenReturn(java.util.Optional.of(user));
+        when(repository.countByRoleAndActiveTrue(Role.ROLE_ADMIN)).thenReturn(2L);
+
+        service.update(user.getId(), update(false, null));
+
+        assertThat(user.isActive()).isFalse();
+    }
+
+    @Test
     void currentUserCannotDeactivateOrDeleteSelf() {
         User user = user();
         SecurityContextHolder.getContext().setAuthentication(

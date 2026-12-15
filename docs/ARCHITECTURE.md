@@ -2,9 +2,9 @@
 
 ## Limites de escopo
 
-Este monorepo contém o módulo administrativo. O futuro aplicativo móvel será outro cliente da plataforma e deverá escrever ocorrências e interações por endpoints próprios, protegidos por perfis diferentes. Nenhuma tela ou operação de registro móvel foi implementada aqui.
+Este monorepo contém o módulo administrativo. O futuro aplicativo móvel será outro cliente da plataforma e deverá escrever ocorrências e interações por endpoints próprios, protegidos por perfis diferentes. Há uma tela mock de ocorrências e um endpoint administrativo de criação para validar o fluxo; eles não substituem a API do futuro aplicativo.
 
-As tabelas `occurrences` e `occurrence_interactions` são parte do contrato de integração porque os indicadores administrativos dependem desses dados. No estado atual, o módulo administrativo somente os consulta pela camada analítica.
+As tabelas `occurrences` e `occurrence_interactions` são parte do contrato de integração porque os indicadores administrativos dependem desses dados. O módulo administrativo cria ocorrências pela tela mock e consulta ocorrências e interações pela camada analítica. Ainda não há endpoint para criar interações ou resolver ocorrências.
 
 ## Backend
 
@@ -32,13 +32,13 @@ departments 1 ─── N users
 audit_logs (append-only) ─── ator/entidade armazenados como identificadores históricos
 ```
 
-Exclusões usam `RESTRICT` para dados organizacionais referenciados. Interações são removidas com a ocorrência e o autor pode ser anonimizado com `SET NULL`. Constraints validam status, turno, resolução e unicidade de interação por usuário.
+Exclusões usam `RESTRICT` para dados organizacionais referenciados. Uma ocorrência removida leva consigo suas interações; um usuário com interações não pode ser excluído, mas pode ser desativado. O autor de uma ocorrência pode ser anonimizado com `SET NULL` ao excluir sua conta. Índices únicos protegem a unicidade de locais e situações sem diferenciar maiúsculas de minúsculas. Constraints validam status, turno, resolução e unicidade de interação por usuário.
 
 ## Segurança
 
 O login autentica por e-mail, senha BCrypt e TOTP. Falhas recebem atraso progressivo e bloqueio temporário por conta e IP; o Nginx adiciona rate limiting de borda. O segredo TOTP é cifrado com AES-GCM e sua chave não fica no banco.
 
-O JWT administrativo expira após 1 dia por padrão (configurável até 1440 minutos), com `issuer`, `audience`, `jti` e versão por usuário. O filtro valida assinatura, claims, expiração, usuário ativo, versão e permissões atuais carregadas do banco a cada requisição. Logout, redefinição MFA, troca de senha, e-mail, perfil ou estado incrementam a versão e invalidam tokens anteriores.
+O JWT administrativo expira após 15 minutos no Docker Compose; na execução isolada do backend, o padrão de `application.yml` é 1440 minutos. O limite configurável é de 1 a 1440 minutos. O token contém `issuer`, `audience`, `jti` e versão por usuário. O filtro valida assinatura, claims, expiração, usuário ativo, versão e permissões atuais carregadas do banco a cada requisição. Logout, redefinição MFA, troca de senha, e-mail, perfil ou estado incrementam a versão e invalidam tokens anteriores.
 
 As operações administrativas e eventos de autenticação alimentam `audit_logs`. Triggers PostgreSQL impedem `UPDATE` e `DELETE`, preservando o histórico mesmo após a exclusão de um usuário. A regra de negócio impede autoexclusão, autodesativação e remoção do último administrador ativo.
 

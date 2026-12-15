@@ -21,4 +21,7 @@ public interface UserRepository extends JpaRepository<User, UUID> {
     boolean existsByEmailIgnoreCaseAndIdNot(String email, UUID id);
     boolean existsByMfaEnabledFalse();
     long countByRoleAndActiveTrue(Role role);
+
+    @Query(value = "SELECT EXISTS (SELECT 1 FROM occurrence_interactions WHERE user_id = :userId)", nativeQuery = true)
+    boolean hasOccurrenceInteractions(@Param("userId") UUID userId);
 }
