@@ -221,4 +221,4 @@ cd backend && mvn verify -Psecurity
 cd frontend && npm audit --omit=dev && npm run sbom
 ```
 
-O pipeline em `.github/workflows/security.yml` executa testes, análise de dependências, geração de SBOM e baseline DAST com OWASP ZAP. A configuração do secret da NVD e a solução de problemas dos jobs estão em [docs/CI_SECURITY_CHECKS.md](docs/CI_SECURITY_CHECKS.md). O estado detalhado das correções está em [docs/SECURITY_OWASP_REPORT.md](docs/SECURITY_OWASP_REPORT.md).
+O pipeline em `.github/workflows/security.yml` executa testes, auditoria das dependências de produção do frontend, geração de SBOM e baseline DAST com OWASP ZAP. A análise de dependências do backend com OWASP Dependency-Check fica disponível para execução manual e não exige um secret no CI. Consulte [docs/CI_SECURITY_CHECKS.md](docs/CI_SECURITY_CHECKS.md) e [docs/SECURITY_OWASP_REPORT.md](docs/SECURITY_OWASP_REPORT.md).
