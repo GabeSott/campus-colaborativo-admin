@@ -164,6 +164,7 @@ Defina `METABASE_URL`, `METABASE_DASHBOARD_ID`, `METABASE_RESOLVED_DASHBOARD_ID`
 - MFA/TOTP obrigatório para administradores; segredos MFA cifrados com AES-GCM;
 - bloqueio progressivo por conta e IP, complementado por rate limiting no Nginx;
 - JWT de até 30 minutos com `issuer`, `audience`, `jti`, versão e revogação no logout ou em alterações sensíveis;
+- ao expirar o JWT, o painel remove a sessão local e retorna à tela de login, inclusive após recarregar a página;
 - API stateless e token enviado no header;
 - CORS restrito às origens configuradas;
 - Bean Validation, queries parametrizadas por JPA e constraints no PostgreSQL;
