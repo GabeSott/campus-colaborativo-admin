@@ -15,6 +15,7 @@ services:
     command: ["/bin/sh", "/workspace/dev-entrypoint.sh"]
     volumes:
       - ./backend:/workspace
+      - backend_target:/workspace/target
       - m2_cache:/root/.m2
     healthcheck:
       test: ["CMD", "wget", "-q", "--spider", "http://localhost:8080/actuator/health"]
@@ -54,5 +55,6 @@ services:
       - frontend_node_modules:/workspace/node_modules
 
 volumes:
+  backend_target:
   m2_cache:
   frontend_node_modules:

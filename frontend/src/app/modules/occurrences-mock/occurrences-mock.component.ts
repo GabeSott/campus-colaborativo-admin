@@ -160,11 +160,29 @@ type Status = 'OPEN' | 'RESOLVED';
                     </ng-container>
                     <ng-container matColumnDef="interactions">
                       <th mat-header-cell *matHeaderCellDef>Interações</th>
-                      <td mat-cell *matCellDef="let row">{{ row.totalInteractions }}</td>
+                      <td mat-cell *matCellDef="let row">{{ row.confirmations }} confirmam · {{ row.denials }} negam</td>
                     </ng-container>
                     <ng-container matColumnDef="resolvedAt">
                       <th mat-header-cell *matHeaderCellDef>Resolução</th>
                       <td mat-cell *matCellDef="let row">{{ formatDate(row.resolvedAt) }}</td>
+                    </ng-container>
+                    <ng-container matColumnDef="actions">
+                      <th mat-header-cell *matHeaderCellDef>Ações</th>
+                      <td mat-cell *matCellDef="let row">
+                        <div class="row-actions">
+                          <button mat-stroked-button type="button" [disabled]="actionPendingId() !== null"
+                            [attr.aria-label]="'Confirmar ocorrência ' + row.situation + ' em ' + row.location"
+                            (click)="evaluate(row, 'CONFIRM')">Confirmar</button>
+                          <button mat-stroked-button type="button" [disabled]="actionPendingId() !== null"
+                            [attr.aria-label]="'Negar ocorrência ' + row.situation + ' em ' + row.location"
+                            (click)="evaluate(row, 'DENY')">Não procede</button>
+                          @if (status() === 'OPEN') {
+                            <button mat-flat-button class="primary" type="button" [disabled]="actionPendingId() !== null"
+                              [attr.aria-label]="'Marcar ocorrência ' + row.situation + ' em ' + row.location + ' como resolvida'"
+                              (click)="resolve(row)">Resolver</button>
+                          }
+                        </div>
+                      </td>
                     </ng-container>
                     <tr mat-header-row *matHeaderRowDef="displayedColumns()"></tr>
                     <tr mat-row *matRowDef="let row; columns: displayedColumns()"></tr>
@@ -206,6 +224,7 @@ type Status = 'OPEN' | 'RESOLVED';
     .success-box p { margin: 4px 0 0; color: var(--text-muted); }
     .table-scroll { overflow-x: auto; }
     table { width: 100%; }
+    .row-actions { display: flex; flex-wrap: wrap; gap: 6px; padding: 8px 0; min-width: 190px; }
     .empty { min-height: 170px; display: grid; place-content: center; justify-items: center; color: var(--text-muted); }
     .empty mat-icon { color: var(--brand); }
     @media (max-width: 980px) {
@@ -237,12 +256,13 @@ export class OccurrencesMockComponent {
   readonly pageSize = 20;
   readonly recentLoading = signal(false);
   readonly recentError = signal(false);
+  readonly actionPendingId = signal<string | null>(null);
   private recentSequence = 0;
   private dashboardSequence = 0;
   readonly displayedColumns = computed(() =>
     this.status() === 'RESOLVED'
-      ? ['situation', 'location', 'department', 'reportedAt', 'interactions', 'resolvedAt']
-      : ['situation', 'location', 'department', 'reportedAt', 'interactions']
+      ? ['situation', 'location', 'department', 'reportedAt', 'interactions', 'resolvedAt', 'actions']
+      : ['situation', 'location', 'department', 'reportedAt', 'interactions', 'actions']
   );
 
   readonly form = this.fb.nonNullable.group({
@@ -304,6 +324,34 @@ export class OccurrencesMockComponent {
     });
   }
 
+  resolve(row: DashboardData['recentOccurrences'][number]): void {
+    if (!window.confirm(`Marcar a ocorrência “${row.situation}” em “${row.location}” como resolvida?`)) return;
+    this.actionPendingId.set(row.id);
+    this.http.post(this.api.url(`occurrences/${row.id}/resolve`), {}).pipe(
+      finalize(() => this.actionPendingId.set(null))
+    ).subscribe({
+      next: () => {
+        this.snackBar.open('Ocorrência marcada como resolvida.', 'Fechar', { duration: 4000 });
+        this.page.set(0);
+        this.loadDashboard();
+      },
+      error: error => this.snackBar.open(this.errorMessage(error), 'Fechar', { duration: 5000 })
+    });
+  }
+
+  evaluate(row: DashboardData['recentOccurrences'][number], type: 'CONFIRM' | 'DENY'): void {
+    this.actionPendingId.set(row.id);
+    this.http.put(this.api.url(`occurrences/${row.id}/evaluation`), { type }).pipe(
+      finalize(() => this.actionPendingId.set(null))
+    ).subscribe({
+      next: () => {
+        this.snackBar.open('Avaliação registrada. Você pode alterá-la depois.', 'Fechar', { duration: 4000 });
+        this.loadDashboard();
+      },
+      error: error => this.snackBar.open(this.errorMessage(error), 'Fechar', { duration: 5000 })
+    });
+  }
+
   formatDate(value?: string): string {
     return value ? new Intl.DateTimeFormat('pt-BR', { dateStyle: 'short', timeStyle: 'short' }).format(new Date(value)) : '—';
   }
@@ -337,7 +385,11 @@ export class OccurrencesMockComponent {
     this.http.get<DashboardData>(this.api.url(`analytics/dashboard?status=${selectedStatus}&limit=20`)).pipe(
       finalize(() => { if (sequence === this.dashboardSequence) this.loading.set(false); })
     ).subscribe({
-      next: dashboard => { if (sequence === this.dashboardSequence) this.dashboard.set(dashboard); },
+      next: dashboard => {
+        if (sequence !== this.dashboardSequence) return;
+        this.dashboard.set(dashboard);
+        if (this.page() > 0) this.loadRecentPage();
+      },
       error: error => { if (sequence === this.dashboardSequence) this.snackBar.open(this.errorMessage(error), 'Fechar', { duration: 5000 }); }
     });
   }

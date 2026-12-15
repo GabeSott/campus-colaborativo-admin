@@ -19,6 +19,7 @@ watch_sources() {
   done
 }
 
-mvn -B -q -DskipTests clean compile
+find target -mindepth 1 -maxdepth 1 -exec rm -rf -- {} +
+mvn -B -q -DskipTests compile
 watch_sources &
 exec mvn -B spring-boot:run
