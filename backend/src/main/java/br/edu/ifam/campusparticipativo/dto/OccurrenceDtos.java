@@ -1,6 +1,7 @@
 package br.edu.ifam.campusparticipativo.dto;
 
 import br.edu.ifam.campusparticipativo.entity.OccurrenceStatus;
+import br.edu.ifam.campusparticipativo.entity.InteractionType;
 import br.edu.ifam.campusparticipativo.entity.Shift;
 import jakarta.validation.constraints.NotNull;
 import java.time.Instant;
@@ -13,6 +14,8 @@ public final class OccurrenceDtos {
             @NotNull UUID situationId,
             @NotNull UUID locationId,
             @NotNull Shift shift) {}
+
+    public record EvaluateRequest(@NotNull InteractionType type) {}
 
     public record Response(
             UUID id, String situation, String category, String location, String department,

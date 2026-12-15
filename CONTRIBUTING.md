@@ -11,6 +11,7 @@
 ## Atualização dos containers locais
 
 - Use o perfil `docker-compose.dev.yml` com o mesmo nome de projeto e o arquivo `.env` local. Ao trocar de worktree, recrie os serviços afetados para atualizar os bind mounts do código.
+- O perfil de desenvolvimento mantém `backend/target` em um volume Docker para evitar bloqueios de arquivos do Maven no bind mount do Windows. O `dev-entrypoint.sh` limpa apenas o conteúdo desse volume antes de compilar.
 - Se mudar dependências do frontend, execute `npm ci` no volume `frontend_node_modules` antes de iniciar o serviço. Se mudar Dockerfile ou configuração da imagem, reconstrua a imagem afetada.
 - Depois da atualização, confirme que o backend está saudável, que o frontend responde por HTTP e que não há erro de compilação nos logs. Verifique no navegador a funcionalidade alterada quando houver mudança visual ou de interação.
 

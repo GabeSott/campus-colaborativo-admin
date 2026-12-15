@@ -129,6 +129,8 @@ Prefixo: `/api/v1`.
 | `GET /analytics/metabase/config` | Configuração de incorporação do Metabase |
 | `POST /analytics/metabase/token` | Token de curta duração para o dashboard do status solicitado |
 | `POST /occurrences` | Registrar nova ocorrência autenticada |
+| `POST /occurrences/{id}/resolve` | Marcar ocorrência aberta como resolvida |
+| `PUT /occurrences/{id}/evaluation` | Confirmar ou negar ocorrência; altera a avaliação anterior do mesmo usuário |
 
 Exceto login, todas as rotas atuais exigem `Authorization: Bearer <token>` e `ROLE_ADMIN`. O perfil `ROLE_USER` pode ser cadastrado por administradores, mas não recebe token no login deste módulo. Credenciais inválidas e perfil sem acesso ao painel recebem a mesma resposta genérica. Listagens aceitam `page` (iniciando em 0) e `size` (de 1 a 100) e retornam `content`, `totalElements` e dados da página. Departamentos, locais, situações e usuários também aceitam `search` para buscar em todos os registros antes da paginação. A busca cobre sigla e nome de departamento; nome do local e sigla do departamento; nome e categoria da situação; nome, e-mail, cargo e sigla do departamento do usuário.
 
@@ -143,8 +145,10 @@ Há uma tela mock em `/app-ocorrencias` para simular o aplicativo de reportes. E
 - `GET /api/v1/situations`
 - `GET /api/v1/locations`
 - `POST /api/v1/occurrences`
+- `POST /api/v1/occurrences/{id}/resolve`
+- `PUT /api/v1/occurrences/{id}/evaluation` com `{"type":"CONFIRM"}` ou `{"type":"DENY"}`
 
-Essa tela serve para validar navegação, catálogo de situações e locais, e o fluxo de registro de ocorrência usando os mesmos contratos da API. A lista de ocorrências recentes usa paginação de 20 registros no servidor.
+Essa tela permite registrar, resolver e avaliar ocorrências usando os mesmos contratos da API. Cada conta administrativa pode manter uma avaliação por ocorrência e alterá-la; a lista mostra os totais de confirmações e negações. A lista de ocorrências recentes usa paginação de 20 registros no servidor. O mock continua dentro do painel administrativo; o futuro app de usuários precisa de autenticação e autorização próprias.
 
 ## Metabase
 

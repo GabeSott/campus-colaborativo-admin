@@ -59,4 +59,9 @@ public class Occurrence extends BaseEntity {
     public OccurrenceStatus getStatus() { return status; }
     public Instant getReportedAt() { return reportedAt; }
     public Instant getResolvedAt() { return resolvedAt; }
+
+    public void resolve(Instant resolvedAt) {
+        this.status = OccurrenceStatus.RESOLVED;
+        this.resolvedAt = resolvedAt;
+    }
 }

@@ -46,6 +46,8 @@ O registro de auditoria administrativa participa da transação da operação: u
 
 Os perfis são `ROLE_ADMIN` e `ROLE_USER`. Só administradores podem entrar no painel e usar a API atual. `ROLE_USER` identifica contas do futuro app de ocorrências; mesmo com senha e MFA válidos, o login administrativo devolve a mesma falha genérica de credenciais. A migração V5 amplia a constraint do banco sem alterar migrações já aplicadas. Rotas do futuro app devem usar autorização própria.
 
+A tela mock de ocorrências usa o token administrativo para registrar, resolver e avaliar ocorrências. A resolução grava `status=RESOLVED` e `resolved_at` na mesma transação da auditoria; repetir a resolução retorna conflito. A avaliação grava `CONFIRM` ou `DENY` em `occurrence_interactions`, com uma linha por usuário e ocorrência. Uma nova avaliação do mesmo usuário altera essa linha, preservando a regra de unicidade do banco.
+
 ## Frontend
 
 A aplicação usa componentes standalone e rotas lazy-loaded. `core` concentra autenticação, guarda, interceptor, modelos e API. `shared/crud` implementa comportamento reutilizável, enquanto cada módulo registra sua rota e configuração de domínio.

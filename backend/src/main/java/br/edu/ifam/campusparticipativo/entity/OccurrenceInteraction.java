@@ -29,7 +29,14 @@ public class OccurrenceInteraction extends BaseEntity {
 
     protected OccurrenceInteraction() {}
 
+    public OccurrenceInteraction(Occurrence occurrence, User user, InteractionType type) {
+        this.occurrence = occurrence;
+        this.user = user;
+        this.type = type;
+    }
+
     public Occurrence getOccurrence() { return occurrence; }
     public User getUser() { return user; }
     public InteractionType getType() { return type; }
+    public void setType(InteractionType type) { this.type = type; }
 }
